@@ -25,8 +25,8 @@ The mesh is a SOLID wall. The gyroid lattice comes from the slicer settings in
 PRINT_NOTE.md, not from this script.
 
 Run:
-    python sleeve.py                                  # index tip, default values (v1, 8 x 8 board, 8.4 x 8.4 x 1.2 pocket)
-    python sleeve.py --gap 0.25 --wall 2.5 --board-w 6 --board-l 6 --tag sleeve_v1_board6
+    python sleeve.py                                  # index tip, default values (v2, 6.5 x 10 x 1.6 board, 6.9 x 10.4 x 1.8 pocket)
+    python sleeve.py --gap 0.25 --wall 2.5 --board-w 6 --board-l 6 --tag sleeve_v2_board6
     python sleeve.py --tip ../../ros2/src/aero_hand_open_description/meshes/right_middle_tip_link.STL
 
 Requirements: numpy, scipy, trimesh, scikit-image, matplotlib, rtree, shapely,
@@ -76,9 +76,12 @@ class Params:
     # --- wall between magnet and board ---
     wall_under_mag: float = 0.5     # mm, sleeve material between magnet bottom and board pocket
     # --- board pocket (PLACEHOLDER board, opens to the finger cavity) ---
-    board_w: float = 8.0        # mm, placeholder board width (lateral, along X)
-    board_l: float = 8.0        # mm, placeholder board length (along the finger-length tangent)
-    board_t: float = 1.0        # mm, placeholder board thickness (unknown; pocket = board_t + board_clear)
+    # v2: thickness placeholder = 1.6 mm (2-layer PCB). Width/length = the largest
+    # centred rectangle that keeps >= 0.5 mm of sleeve skin over the whole pocket
+    # (next sizes up drop below 0.5 mm and then break through the curved top).
+    board_w: float = 6.5        # mm, placeholder board width (lateral, along X)
+    board_l: float = 10.0       # mm, placeholder board length (along the finger-length tangent)
+    board_t: float = 1.6        # mm, placeholder board thickness (chip position and wire exit unknown)
     board_clear: float = 0.2    # mm, clearance on every side of the board
     # --- where the sensor stack sits ---
     pad_angle_deg: float = 45.0  # 0 = pad side (-Y), 90 = fingertip apex (+Z)
@@ -106,7 +109,7 @@ def axis_frame(tip: trimesh.Trimesh, p: Params):
     u = np.array([1.0, 0.0, 0.0])
     v = np.cross(d, u)
     v /= np.linalg.norm(v)
-    pts, _ = trimesh.sample.sample_surface(tip, 400000)
+    pts, _ = trimesh.sample.sample_surface(tip, 400000, seed=0)   # fixed seed: repeatable axis
     pts = pts + p.pad_x * u
     p0 = pts[np.argmax(pts @ d)]
     return p0, d, u, v
@@ -337,10 +340,13 @@ def build(tip_path: str, p: Params, out_dir: str, tag: str,
     box_pen_max = float(pen.max()) if pen.size else 0.0
     box_pen_vol = float(pen.sum() * p.pitch ** 3) if pen.size else 0.0
 
-    # skin over the board pocket footprint: outer sleeve surface -> pocket ceiling
-    ns = 141
-    us = np.linspace(-bp_w / 2, bp_w / 2, ns)
-    vs = np.linspace(-bp_l / 2, bp_l / 2, ns)
+    # skin over the board pocket footprint: outer sleeve surface -> pocket ceiling.
+    # Ray field over a +/-7 mm window around the pad axis at 0.05 mm steps, so the
+    # same field also checks bigger candidate footprints in the fit table below.
+    ns = 281
+    s_lim = 7.0
+    us = np.linspace(-s_lim, s_lim, ns)
+    vs = np.linspace(-s_lim, s_lim, ns)
     UU, VV = np.meshgrid(us, vs)
     org = A[None, :] + UU.ravel()[:, None] * u[None, :] + VV.ravel()[:, None] * v[None, :] + 50.0 * d[None, :]
     loc, ray_idx, _ = tip.ray.intersects_location(org, np.tile(-d, (len(org), 1)), multiple_hits=False)
@@ -348,22 +354,27 @@ def build(tip_path: str, p: Params, out_dir: str, tag: str,
     for L, ri in zip(loc, ray_idx):
         s_tip[ri] = (L - A) @ d
     s_tip = s_tip.reshape(ns, ns)
-    hit = ~np.isnan(s_tip)
-    skin = np.where(hit, s_tip + p.gap + p.wall - s_ceil, np.nan)
-    skin_min_hit = float(np.nanmin(skin)) if hit.any() else float("nan")
-    open_mask = (~hit) | (skin < 0)
-    open_frac = float(open_mask.mean())
-    break_frac = float((hit & (skin < 0)).mean())
+    skin_all = np.where(~np.isnan(s_tip), s_tip + p.gap + p.wall - s_ceil, np.nan)
+    pm = (np.abs(UU) <= bp_w / 2.0) & (np.abs(VV) <= bp_l / 2.0)
+    sk_p = skin_all[pm]
+    hit_p = ~np.isnan(sk_p)
+    skin_min_hit = float(np.nanmin(sk_p)) if hit_p.any() else float("nan")
+    open_frac = float(((~hit_p) | (sk_p < 0)).mean())
+    break_frac = float((hit_p & (sk_p < 0)).mean())
 
-    def fit_scan(width):
-        hw = width / 2.0
-        m = (np.abs(UU) <= hw) & (np.abs(VV) <= hw)
-        sk, hh = skin[m], hit[m]
-        return dict(board_square_mm=width,
+    def fit_scan(w, l):
+        # scan the pocket footprint (board + clearance on every side)
+        hw, hl = w / 2.0 + p.board_clear, l / 2.0 + p.board_clear
+        m = (np.abs(UU) <= hw) & (np.abs(VV) <= hl)
+        sk = skin_all[m]
+        hh = ~np.isnan(sk)
+        return dict(board_mm=[w, l],
                     min_skin_mm=round(float(np.nanmin(sk)), 3) if hh.any() else None,
                     air_fraction=round(float((~hh).mean()), 3),
                     breakthrough_fraction=round(float((hh & (sk < 0)).mean()), 3))
-    fit_table = [fit_scan(w) for w in (6.0, 7.0, 8.0, 9.0, 10.0)]
+    fit_table = [fit_scan(w, l) for w, l in (
+        (6.5, 10.0), (7.0, 10.0), (6.5, 10.5), (7.0, 9.5),
+        (7.5, 10.5), (8.0, 8.0), (8.0, 10.0), (10.0, 10.0))]
 
     # lip: inner opening at the rim (how much smaller than the sleeve cavity)
     lip_open = 2.0 * p.lip_press
@@ -598,7 +609,7 @@ def make_section_figure(tip, mesh, p, A, d, u, v, mag_r, mag_depth, bp_w, bp_l, 
     ann(axA, (-mag_hw * 0.5, -p.mag_recess - p.mag_len / 2),
         f"magnet Ø{p.mag_dia:.2f} x {p.mag_len:.2f}\nin pocket Ø{2 * mag_r:.2f}", (3.4, -7.0), "#7b241c")
     ann(axA, (bp_l / 2 - 0.6, board_bot + 0.05),
-        f"board pocket\n{bp_w:.1f} x {bp_l:.1f} x {bp_d:.1f}\nPLACEHOLDER board\n{p.board_w:.0f} x {p.board_l:.0f} x {p.board_t:.1f}", (3.4, -15.6), "#1b3f8b")
+        f"board pocket\n{bp_w:g} x {bp_l:g} x {bp_d:g}\nPLACEHOLDER board\n{p.board_w:g} x {p.board_l:g} x {p.board_t:g}", (3.4, -15.6), "#1b3f8b")
     axA.annotate("rolled-rim lip at the open end:\nopening is %.1f mm smaller per side\nthan the fingertip at the rim (first guess)" % p.lip_press,
                  xy=(-8.0, -16.5), xytext=(-18.2, -19.6), fontsize=7.3,
                  arrowprops=dict(arrowstyle="->", lw=0.7), zorder=10)
@@ -623,11 +634,11 @@ def make_section_figure(tip, mesh, p, A, d, u, v, mag_r, mag_depth, bp_w, bp_l, 
         Patch(facecolor="#2f9e6e", edgecolor="#14532d", label="sleeve material (solid wall in the STL; the slicer makes it gyroid)"),
         Patch(facecolor="#c0392b", edgecolor="#7b241c", label="magnet 1/16 x 3/16 in N52 disc (McMaster 5862K139)"),
         Patch(facecolor="#2e6fdb", edgecolor="#1b3f8b",
-              label=f"board PLACEHOLDER {p.board_w:.0f} x {p.board_l:.0f} x {p.board_t:.1f} mm (size not yet chosen)"),
+              label=f"board PLACEHOLDER {p.board_w:g} x {p.board_l:g} x {p.board_t:g} mm (size not yet chosen)"),
         Patch(facecolor="none", edgecolor="k", ls="--", label="pocket outlines"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=8.2, frameon=False)
-    fig.suptitle("Slip-on tactile sleeve, first pass.  ALL VALUES ARE FIRST GUESSES - tune on a test print.  "
+    fig.suptitle("Slip-on tactile sleeve v2 (index fingertip).  ALL VALUES ARE FIRST GUESSES - tune on a test print.  "
                  "Board size is a PLACEHOLDER.", fontsize=11)
     fig.tight_layout(rect=[0, 0.075, 1, 0.95])
     fig.savefig(out_png, dpi=110)
@@ -643,7 +654,7 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tip", default=DEFAULT_TIP, help="fingertip link STL (default: index tip link)")
     ap.add_argument("--out-dir", default=os.path.join(HERE, "out"))
-    ap.add_argument("--tag", default=None, help="output file tag (default: sleeve_v1_<tip name>)")
+    ap.add_argument("--tag", default=None, help="output file tag (default: sleeve_v2_<tip name>)")
     ap.add_argument("--no-figure", action="store_true")
     ap.add_argument("--max-faces", type=int, default=140000)
     for f in fields(Params):
@@ -657,7 +668,7 @@ def main(argv=None):
     for f in fields(Params):
         setattr(p, f.name, getattr(a, f.name))
     tip_base = os.path.splitext(os.path.basename(a.tip))[0].replace("right_", "").replace("_link", "")
-    tag = a.tag or f"sleeve_v1_{tip_base}"
+    tag = a.tag or f"sleeve_v2_{tip_base}"
     build(os.path.abspath(a.tip), p, os.path.abspath(a.out_dir), tag,
           make_figure=not a.no_figure, max_faces=a.max_faces)
 

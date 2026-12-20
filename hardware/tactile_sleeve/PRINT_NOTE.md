@@ -1,11 +1,11 @@
-# Print note - slip-on tactile sleeve v1 (index fingertip)
+# Print note - slip-on tactile sleeve v2 (index fingertip)
 
 **Status: software only. Every value below is a FIRST GUESS to be tuned on a
 test print. No material values were measured and no forces or stiffness
 numbers are given. Nothing has been printed. The TPU grade waits until the
 makerspace is open.**
 
-Part: `out/sleeve_v1_index_tip.stl` (mm, same axes as the tip link STL).
+Part: `out/sleeve_v2_index_tip.stl` (mm, same axes as the tip link STL).
 
 ## What the STL contains
 - Solid sleeve wall (`wall = 2.0 mm`), cavity = fingertip + `0.2 mm` gap.
@@ -13,11 +13,15 @@ Part: `out/sleeve_v1_index_tip.stl` (mm, same axes as the tip link STL).
   the fingertip at the rim, tapering back over `2.5 mm`).
 - Magnet pocket Ø5.16 mm, 2.29 mm deep from the sleeve surface on the pad axis
   (magnet 1/16 x 3/16 in N52 disc, McMaster 5862K139).
-- Board pocket 8.4 x 8.4 x 1.2 mm under the magnet, 0.5 mm wall between
-  magnet and board. **The board is a placeholder (8 x 8 x 1.0 mm).** The real
-  board thickness, chip position and wire exit are unknown.
-- v1 change: the board pocket is 8.4 x 8.4 x 1.2 mm (v0 was 10.4 x 10.4 x 1.2).
-  The curved top over the pocket is closed (0.66 mm minimum skin).
+- Board pocket **6.9 x 10.4 x 1.8 mm** under the magnet, 0.5 mm wall between
+  magnet and board. **The board is a placeholder: 6.5 x 10.0 x 1.6 mm.** The
+  thickness is a 2-layer PCB (from Hemil). The footprint is the largest one
+  that keeps the curved top closed with at least 0.5 mm of sleeve material
+  over the whole pocket (minimum skin 0.58 mm). The chip position and wire
+  exit are unknown.
+- v2 change: pocket depth 1.8 mm (v1 was 1.2 mm) because the PCB is 1.6 mm
+  thick; pocket footprint 6.9 x 10.4 mm (v1 was 8.4 x 8.4 mm). Length runs
+  along the finger, width across it.
 - The STL is a **solid**. The gyroid lattice is made only by the slicer
   settings below (0 top layers, 0 bottom layers, gyroid sparse infill).
 
@@ -56,14 +60,17 @@ Part: `out/sleeve_v1_index_tip.stl` (mm, same axes as the tip link STL).
    and bottom solid layers are 0. If they look leaky, raise wall loops to 3
    (leaves less room for gyroid) or add a local modifier with 2 solid layers on
    the pocket faces.
+5. Board pocket: try the real board in the 6.9 x 10.4 x 1.8 mm pocket. If the
+   real board is smaller or a different shape, change `--board-w/--board-l` and
+   rerun.
 
 ## Known limits of this first pass (read before printing)
-- The board pocket is sized for a placeholder 8 x 8 x 1.0 mm board, to fit
-  boards from about 6 to 8 mm wide. The real board size, thickness, chip
-  position and wire exit are unknown and can still change the pocket.
-- The curved sleeve top over the board pocket is closed in v1 (minimum skin
-  0.66 mm, no breakthrough).
-- The board pocket cuts up to 1.77 mm into the stock tip link envelope. The tip
-  link needs a flat seat about 1.6 mm deep at the pad centre for the board, or
+- The board pocket is sized for a placeholder 6.5 x 10.0 x 1.6 mm board. The
+  real board footprint, chip position and wire exit are unknown and can still
+  change the pocket. There is no wire channel yet.
+- The curved sleeve top over the board pocket is closed (minimum skin 0.58 mm,
+  no breakthrough).
+- The board pocket cuts up to 2.40 mm into the stock tip link envelope. The tip
+  link needs a flat seat about 2.19 mm deep at the pad centre for the board, or
   the sleeve top must be raised. The tip link STL was not changed.
 - Not printed, not measured. No force, stiffness or magnetic values are claimed.

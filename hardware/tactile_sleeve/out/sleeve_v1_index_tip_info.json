@@ -1,0 +1,137 @@
+{
+  "tip_stl": "ros2/src/aero_hand_open_description/meshes/right_index_tip_link.STL",
+  "tip_extents_mm": [
+    13.859,
+    12.136,
+    19.493
+  ],
+  "tip_bounds_mm": [
+    [
+      -6.93,
+      -13.258,
+      -21.272
+    ],
+    [
+      6.93,
+      -1.122,
+      -1.779
+    ]
+  ],
+  "tip_stl_volume_mm3": 1318.7,
+  "solid_envelope_volume_mm3": 1616.6,
+  "pad_axis": {
+    "point_on_tip": [
+      -0.027,
+      -9.359,
+      -6.028
+    ],
+    "outer_surface_point_A": [
+      -0.027,
+      -10.915,
+      -4.472
+    ],
+    "dir_outward": [
+      0.0,
+      -0.7071,
+      0.7071
+    ],
+    "tangent_v": [
+      -0.0,
+      0.7071,
+      0.7071
+    ]
+  },
+  "pocket": {
+    "magnet_pocket_dia_mm": 5.1625,
+    "magnet_pocket_floor_below_A_mm": 2.2875,
+    "board_pocket_mm": [
+      8.4,
+      8.4,
+      1.2
+    ],
+    "board_pocket_ceiling_below_A_mm": 2.7875,
+    "board_pocket_floor_below_A_mm": 3.9875,
+    "wall_between_magnet_and_board_mm": 0.5
+  },
+  "checks": {
+    "sleeve_volume_mm3": 2012.3,
+    "sleeve_bounds_mm": [
+      [
+        -9.075,
+        -15.406,
+        -21.272
+      ],
+      [
+        9.024,
+        0.994,
+        0.378
+      ]
+    ],
+    "sleeve_extents_mm": [
+      18.099,
+      16.4,
+      21.65
+    ],
+    "mesh_faces": 279728,
+    "mesh_watertight": true,
+    "lip_opening_reduction_per_side_mm": 0.4,
+    "board_pocket_into_stock_tip_max_mm": 1.769,
+    "board_pocket_into_stock_tip_volume_mm3": 43.64,
+    "flat_seat_needed_on_tip_mm": 1.587,
+    "board_pocket_skin_min_mm": 0.355,
+    "board_pocket_breakthrough_fraction": 0.0,
+    "board_pocket_open_or_breakthrough_fraction": 0.0,
+    "board_fit_scan": [
+      {
+        "board_square_mm": 6.0,
+        "min_skin_mm": 1.629,
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_square_mm": 7.0,
+        "min_skin_mm": 1.204,
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_square_mm": 8.0,
+        "min_skin_mm": 0.656,
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_square_mm": 9.0,
+        "min_skin_mm": 0.355,
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_square_mm": 10.0,
+        "min_skin_mm": 0.355,
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      }
+    ]
+  },
+  "params": {
+    "gap": 0.2,
+    "wall": 2.0,
+    "lip_press": 0.4,
+    "lip_height": 2.5,
+    "solidify_radius": 3.5,
+    "mag_dia": 4.762499999999999,
+    "mag_len": 1.5875,
+    "mag_radial_clear": 0.2,
+    "mag_axial_clear": 0.1,
+    "mag_recess": 0.6,
+    "wall_under_mag": 0.5,
+    "board_w": 8.0,
+    "board_l": 8.0,
+    "board_t": 1.0,
+    "board_clear": 0.2,
+    "pad_angle_deg": 45.0,
+    "pad_x": 0.0,
+    "pitch": 0.1
+  }
+}

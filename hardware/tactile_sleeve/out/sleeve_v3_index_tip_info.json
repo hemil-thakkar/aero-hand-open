@@ -1,0 +1,276 @@
+{
+  "tip_stl": "ros2/src/aero_hand_open_description/meshes/right_index_tip_link.STL",
+  "tip_extents_mm": [
+    13.859,
+    12.136,
+    19.493
+  ],
+  "tip_bounds_mm": [
+    [
+      -6.93,
+      -13.258,
+      -21.272
+    ],
+    [
+      6.93,
+      -1.122,
+      -1.779
+    ]
+  ],
+  "tip_stl_volume_mm3": 1318.7,
+  "solid_envelope_volume_mm3": 1918.5,
+  "pad_axis": {
+    "point_on_tip": [
+      0.004,
+      -9.361,
+      -6.028
+    ],
+    "outer_surface_point_A_unraised": [
+      0.004,
+      -10.916,
+      -4.472
+    ],
+    "raised_top_point": [
+      0.004,
+      -12.755,
+      -2.633
+    ],
+    "dir_outward": [
+      0.0,
+      -0.7071,
+      0.7071
+    ],
+    "tangent_v": [
+      -0.0,
+      0.7071,
+      0.7071
+    ]
+  },
+  "pocket": {
+    "magnet_pocket_dia_mm": 5.1625,
+    "magnet_pocket_floor_below_A_mm": 2.2875,
+    "board_pocket_mm": [
+      6.9,
+      10.4,
+      1.8
+    ],
+    "board_pocket_ceiling_below_A_mm": 2.7875,
+    "board_pocket_floor_below_A_mm": 4.5875,
+    "wall_between_magnet_and_board_mm": 0.5
+  },
+  "checks": {
+    "sleeve_volume_mm3": 2627.9,
+    "sleeve_bounds_mm": [
+      [
+        -9.076,
+        -16.513,
+        -21.272
+      ],
+      [
+        9.024,
+        3.594,
+        1.208
+      ]
+    ],
+    "sleeve_extents_mm": [
+      18.1,
+      20.107,
+      22.479
+    ],
+    "mesh_faces": 139766,
+    "mesh_watertight": true,
+    "lip_opening_reduction_per_side_mm": 0.4,
+    "top_raise_mm": 2.6,
+    "top_raise_margin_mm": 1.5,
+    "top_raise_blend_mm": 1.5,
+    "raised_top_area_mm2": 132.7,
+    "board_pocket_into_stock_tip_max_mm": 0.0,
+    "board_pocket_into_stock_tip_volume_mm3": 0.0,
+    "board_pocket_min_clearance_to_tip_mm": 0.283,
+    "board_pocket_intrusion_if_not_raised_max_mm": 2.404,
+    "board_pocket_intrusion_if_not_raised_volume_mm3": 105.43,
+    "min_top_raise_to_clear_tip_mm": 2.404,
+    "flat_seat_needed_on_tip_mm": 2.188,
+    "board_pocket_skin_min_mm": 0.579,
+    "board_pocket_breakthrough_fraction": 0.0,
+    "board_pocket_open_or_breakthrough_fraction": 0.0,
+    "board_fit_scan": [
+      {
+        "board_mm": [
+          6.5,
+          10.0
+        ],
+        "pocket_mm": [
+          6.9,
+          10.4
+        ],
+        "min_skin_mm": 0.579,
+        "min_skin_at_uv_mm": [
+          3.45,
+          -5.2
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          7.0,
+          10.0
+        ],
+        "pocket_mm": [
+          7.4,
+          10.4
+        ],
+        "min_skin_mm": 0.386,
+        "min_skin_at_uv_mm": [
+          3.7,
+          -5.2
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          6.5,
+          10.5
+        ],
+        "pocket_mm": [
+          6.9,
+          10.9
+        ],
+        "min_skin_mm": 0.447,
+        "min_skin_at_uv_mm": [
+          3.45,
+          -5.45
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          6.5,
+          10.25
+        ],
+        "pocket_mm": [
+          6.9,
+          10.65
+        ],
+        "min_skin_mm": 0.526,
+        "min_skin_at_uv_mm": [
+          3.45,
+          -5.3
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          7.0,
+          9.5
+        ],
+        "pocket_mm": [
+          7.4,
+          9.9
+        ],
+        "min_skin_mm": 0.508,
+        "min_skin_at_uv_mm": [
+          3.7,
+          -4.95
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          7.5,
+          10.5
+        ],
+        "pocket_mm": [
+          7.9,
+          10.9
+        ],
+        "min_skin_mm": 0.038,
+        "min_skin_at_uv_mm": [
+          -3.95,
+          -5.45
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          8.0,
+          8.0
+        ],
+        "pocket_mm": [
+          8.4,
+          8.4
+        ],
+        "min_skin_mm": 0.379,
+        "min_skin_at_uv_mm": [
+          4.2,
+          -4.2
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          8.0,
+          10.0
+        ],
+        "pocket_mm": [
+          8.4,
+          10.4
+        ],
+        "min_skin_mm": -0.053,
+        "min_skin_at_uv_mm": [
+          4.2,
+          -5.2
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.0
+      },
+      {
+        "board_mm": [
+          9.0,
+          9.0
+        ],
+        "pocket_mm": [
+          9.4,
+          9.4
+        ],
+        "min_skin_mm": -0.364,
+        "min_skin_at_uv_mm": [
+          4.7,
+          -4.7
+        ],
+        "air_fraction": 0.0,
+        "breakthrough_fraction": 0.007
+      }
+    ]
+  },
+  "params": {
+    "gap": 0.2,
+    "wall": 2.0,
+    "lip_press": 0.4,
+    "lip_height": 2.5,
+    "mag_dia": 4.762499999999999,
+    "mag_len": 1.5875,
+    "mag_radial_clear": 0.2,
+    "mag_axial_clear": 0.1,
+    "mag_recess": 0.6,
+    "wall_under_mag": 0.5,
+    "board_w": 6.5,
+    "board_l": 10.0,
+    "board_t": 1.6,
+    "board_clear": 0.2,
+    "board_open_below_floor": 3.5,
+    "top_raise": 2.6,
+    "raise_margin": 1.5,
+    "raise_blend": 1.5,
+    "pad_angle_deg": 45.0,
+    "pad_x": 0.0,
+    "pitch": 0.1
+  }
+}

@@ -62,6 +62,61 @@ python webcam_teleop/teleop.py --stage 3 --range-check --port COM3
 Press `q` or `ESC` in the preview window, or `Ctrl+C` in the terminal, to quit.
 On quit, the script commands the open pose.
 
+## Stage 3 retest on Windows
+
+Use this command for the stage 3 retest on the real hand.
+
+What to plug in:
+
+- Plug the Aero Hand into a USB port on the PC. Use your COM port (for example `COM3`).
+- Power the hand on after you run `Homing` in the setup GUI.
+- Keep the webcam connected, and keep your hand in the camera view.
+
+Open PowerShell in the repository root. Activate the virtual environment if it is
+not active. Then run one command:
+
+```powershell
+.venv\Scripts\Activate.ps1
+python tools\retest_stage3.py --port COM3
+```
+
+The script runs three steps in order:
+
+1. Stage 3 range check. Watch each finger. It closes and opens each finger slowly.
+2. Stage 3 hand tracking with the One Euro filter on, gains
+   `1.0,1.5,1.4,1.2,1.3`, and open trim `0.08`.
+3. The same hand tracking run with `--filter off`.
+
+Keep your hand in view during both tracking runs. Hold a pose for a few
+seconds, then close your hand and move single fingers. Each run takes 20
+seconds. Press `Ctrl+C` to stop the whole retest.
+
+The script writes one report here:
+
+`docs\test-reports\stage3-retest-YYYYMMDD-HHMMSS.txt`
+
+The report starts with three plain answers: which fingers hit their limits,
+whether any finger still jitters with the filter on, and how the filtered and
+unfiltered runs differ. The full output of each run is below the answers.
+
+Test the script without the hand. Use a fake port and dry run:
+
+```powershell
+python tools\retest_stage3.py --port COM9 --dry-run --no-show
+```
+
+This writes a report with `No hand was tracked` in the answers. It does not
+open the serial port.
+
+Run the unit checks for report parsing:
+
+```powershell
+python tools\test_retest_stage3.py
+```
+
+A sample report with fake numbers is in
+`docs\test-reports\sample-stage3-retest-report.txt`.
+
 ## Safety
 
 - Run `Homing` in the setup GUI first, or power the hand on after homing.
@@ -152,6 +207,8 @@ apply.
 | `--finger-gain` | `1.2` | Stage 3 finger curl boost. Higher curls more. |
 | `--finger-gains` | off | Stage 3 boost per finger: `thumb,index,middle,ring,pinky`. Overrides `--finger-gain`. |
 | `--finger-open-trim` | `0.05` | Stage 3 curl below this counts as fully open. |
+| `--duration` | `0` | Stop after this many seconds. `0` runs until you quit. |
+| `--stats` | off | Print a per finger jitter score on exit. |
 | `--range-check` | off | Stage 3: slow close/open per finger, then a summary. No camera. |
 | `--range-check-time` | `2.0` | Range check: seconds for each close or open move. |
 | `--speed` | `80` | Servo speed limit, 0..32766. |
@@ -164,6 +221,8 @@ apply.
 - `hand_tracker.py`: webcam, MediaPipe, preview drawing.
 - `retarget.py`: landmarks to 16 joint angles, and hand closure value.
 - `control.py`: stage 1/2/3 controllers, One Euro filter, dead zone, and rate limiting.
+- `tools/retest_stage3.py`: one command stage 3 retest and one text report.
+- `tools/test_retest_stage3.py`: unit checks for the retest report parsing.
 
 ## Troubleshooting
 

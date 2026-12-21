@@ -1,0 +1,118 @@
+*** SAMPLE REPORT: FAKE DATA, NOT FROM A REAL HAND ***
+
+Aero Hand Open stage 3 retest report
+===================================
+Generated: 2026-01-01 09:00:00 (fake)
+Port: COM3
+Mode: real hand
+Gains (thumb,index,middle,ring,pinky): 1.0,1.5,1.4,1.2,1.3
+Finger open trim: 0.08
+Filtered run: One Euro filter on (default settings)
+Unfiltered run: --filter off
+Run time per hand run: 20 s
+
+All numbers in this file are fake. Do not use them to tune the hand.
+
+ANSWERS
+
+1. Which fingers hit their limits
+   thumb: closed command 100, 55, 90, 90 | upper limit 100, 55, 90, 90 | hit limit: yes
+   index: closed command 90, 90, 90 | upper limit 90, 90, 90 | hit limit: yes
+   middle: closed command 90, 90, 90 | upper limit 90, 90, 90 | hit limit: yes
+   ring: closed command 90, 90, 90 | upper limit 90, 90, 90 | hit limit: yes
+   pinky: closed command 90, 90, 90 | upper limit 90, 90, 90 | hit limit: yes
+   These are command values. The tool cannot read the finger
+   position. Look at the hand during the range check. If a
+   finger stops early, lower its gain or open trim.
+
+2. Does any finger still jitter with the filter on?
+   Hand tracked in 780 of 802 frames in the filtered run.
+   Jitter score = median frame-to-frame target jump per
+   finger, in degrees. Lower is better.
+   Jitter threshold = 1.0 deg.
+   Scores with filter on: thumb 0.42, index 0.28, middle 0.31, ring 0.35, pinky 0.40.
+   Fingers that still jitter: none.
+
+3. How do the filtered and unfiltered runs differ
+   Mean jitter score: filter on 0.35 deg, filter off 2.89 deg.
+   The filter lowers jitter by 88%.
+   thumb: filter on 0.42 deg, filter off 2.10 deg.
+   index: filter on 0.28 deg, filter off 3.40 deg.
+   middle: filter on 0.31 deg, filter off 2.80 deg.
+   ring: filter on 0.35 deg, filter off 2.95 deg.
+   pinky: filter on 0.40 deg, filter off 3.20 deg.
+   Peak target per finger, filter on / filter off (degrees):
+   thumb 12/15, index 30/38, middle 28/35, ring 25/33, pinky 22/28.
+
+Finger stop values from the range check (command values, degrees)
+-----------------------------------------------------------------
+  finger   open                 closed
+  thumb    0 0 0 0              100 55 90 90
+  index    0 0 0                90 90 90
+  middle   0 0 0                90 90 90
+  ring     0 0 0                90 90 90
+  pinky    0 0 0                90 90 90
+
+============================================================
+RUN DETAILS
+============================================================
+
+Run 1: Stage 3 range check (fake)
+Command: python webcam_teleop/teleop.py --stage 3 --port COM3 --range-check
+Exit code: 0 | Time: 23.0 s
+------------------------------------------------------------
+Stage 3 range check | port: DRY RUN
+Each finger will close, hold, then open slowly.
+Watch each finger and note the command value where it stops.
+Press Ctrl+C to stop. The hand goes back to open pose.
+  thumb close  20% target: 20 11 18 18 0 0 0 0 0 0 0 0 0 0 0 0
+  thumb open  100% target: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  index close 100% target: 0 0 0 0 90 90 90 0 0 0 0 0 0 0 0 0
+  pinky open  100% target: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Hand set to open pose.
+
+Finger range check summary (command values in degrees):
+  finger   open                 closed
+  thumb    0 0 0 0              100 55 90 90
+  index    0 0 0                90 90 90
+  middle   0 0 0                90 90 90
+  ring     0 0 0                90 90 90
+  pinky    0 0 0                90 90 90
+Write down the command value where each finger stops moving.
+Use those numbers to set --finger-gains and --finger-open-trim.
+
+Run 2: Stage 3 with One Euro filter on (fake)
+Command: python webcam_teleop/teleop.py --stage 3 --port COM3 --finger-gains 1.0,1.5,1.4,1.2,1.3 --finger-open-trim 0.08 --duration 20 --stats --filter one-euro
+Exit code: 0 | Time: 30.5 s
+------------------------------------------------------------
+Stage 3 | port: COM3 | camera: 0
+Press q or ESC in the preview window, or Ctrl+C, to quit.
+stage=3 hand=Left target=[10 6 8 9 24 20 14 22 18 12 20 16 11 18 15 10]
+stage=3 hand=Left target=[12 7 9 10 30 24 18 28 22 15 25 20 14 22 18 12]
+stage=3 hand=Left target=[10 6 8 9 26 21 15 24 19 13 21 17 12 19 16 11]
+Stopped. Hand set to open pose.
+jitter_stats tracked=780 total=802
+Jitter score per finger (degrees, lower is better):
+jitter finger=thumb score=0.42
+jitter finger=index score=0.28
+jitter finger=middle score=0.31
+jitter finger=ring score=0.35
+jitter finger=pinky score=0.40
+
+Run 3: Stage 3 with filter off (fake)
+Command: python webcam_teleop/teleop.py --stage 3 --port COM3 --finger-gains 1.0,1.5,1.4,1.2,1.3 --finger-open-trim 0.08 --duration 20 --stats --filter off
+Exit code: 0 | Time: 30.2 s
+------------------------------------------------------------
+Stage 3 | port: COM3 | camera: 0
+Press q or ESC in the preview window, or Ctrl+C, to quit.
+stage=3 hand=Left target=[13 9 12 13 35 28 20 32 25 18 30 23 16 26 21 14]
+stage=3 hand=Left target=[8 5 7 8 22 19 13 20 17 11 19 15 10 17 14 9]
+stage=3 hand=Left target=[15 10 13 14 38 30 22 35 27 20 33 25 18 28 23 16]
+Stopped. Hand set to open pose.
+jitter_stats tracked=776 total=800
+Jitter score per finger (degrees, lower is better):
+jitter finger=thumb score=2.10
+jitter finger=index score=3.40
+jitter finger=middle score=2.80
+jitter finger=ring score=2.95
+jitter finger=pinky score=3.20

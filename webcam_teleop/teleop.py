@@ -22,6 +22,7 @@ import argparse
 import time
 
 import cv2
+import numpy as np
 
 from aero_open_sdk.aero_hand import AeroHand
 from aero_open_sdk.aero_hand_constants import AeroHandConstants
@@ -115,6 +116,16 @@ def parse_args():
         "Helps fingers extend all the way. Default 0.05.",
     )
     parser.add_argument(
+        "--duration", type=float, default=0.0,
+        help="Stop after this many seconds. 0 runs until you quit. "
+        "Used by tools/retest_stage3.py.",
+    )
+    parser.add_argument(
+        "--stats", action="store_true",
+        help="Print a per finger jitter score on exit. "
+        "Used by tools/retest_stage3.py.",
+    )
+    parser.add_argument(
         "--range-check", action="store_true",
         help="Stage 3: slowly close and open each finger to check its real "
         "mechanical limits, then print a summary. Does not use the camera.",
@@ -149,6 +160,8 @@ def parse_args():
         parser.error("--range-check needs --stage 3")
     if args.range_check_time <= 0.0:
         parser.error("--range-check-time must be positive")
+    if args.duration < 0.0:
+        parser.error("--duration must not be negative")
     return args
 
 
@@ -274,6 +287,36 @@ def run_range_check(args):
         print_range_summary(open_pose, close_pose)
 
 
+def compute_jitter_scores(target_history):
+    """Median absolute second difference per finger, in degrees.
+
+    A smooth move has a small second difference. Sensor junk moves up and
+    down frame to frame, so its second difference is larger. Uses the worst
+    joint of each finger. Lower is better.
+    """
+    arr = np.asarray(target_history, dtype=float)
+    if arr.ndim != 2 or arr.shape[0] < 3:
+        return None
+    d2 = np.abs(arr[2:] - 2.0 * arr[1:-1] + arr[:-2])
+    median = np.median(d2, axis=0)
+    return [
+        (name, float(np.max(median[start:end])))
+        for name, start, end in FINGER_GROUPS
+    ]
+
+
+def print_jitter_stats(target_history, tracked_frames, total_frames):
+    """Print jitter scores in a fixed format for tools/retest_stage3.py."""
+    print(f"jitter_stats tracked={tracked_frames} total={total_frames}")
+    scores = compute_jitter_scores(target_history)
+    if scores is None:
+        print("jitter_stats no data")
+        return
+    print("Jitter score per finger (degrees, lower is better):")
+    for name, score in scores:
+        print(f"jitter finger={name} score={score:.2f}")
+
+
 def main():
     args = parse_args()
 
@@ -283,6 +326,8 @@ def main():
 
     tracker = None
     hand = None
+    target_history = [] if args.stats else None
+    tracked_frames = 0
     try:
         # Open the camera first, so a camera problem never touches the hand.
         tracker = HandTracker(
@@ -309,6 +354,7 @@ def main():
 
         last_loop = time.monotonic()
         last_print = 0.0
+        loop_start = last_loop
 
         while True:
             frame, world_landmarks, side, image_landmarks = tracker.read()
@@ -323,6 +369,7 @@ def main():
             lines = [f"Stage {args.stage} | {out_port}"]
 
             if world_landmarks is not None:
+                tracked_frames += 1
                 joint_degrees = joint_degrees_from_landmarks(world_landmarks, side)
                 closure = closure_from_joint_degrees(joint_degrees)
 
@@ -347,6 +394,9 @@ def main():
 
             target = smoother.update(target, dt)
 
+            if target_history is not None:
+                target_history.append(target)
+
             if hand is not None:
                 hand.set_joint_positions(target)
 
@@ -364,6 +414,9 @@ def main():
                 key = cv2.waitKey(1) & 0xFF
                 if key in (27, ord("q")) or preview_closed():
                     break
+
+            if args.duration > 0.0 and time.monotonic() - loop_start >= args.duration:
+                break
     except KeyboardInterrupt:
         pass
     finally:
@@ -377,6 +430,10 @@ def main():
             print("Stopped. Hand set to open pose.")
         elif tracker is not None:
             print("Stopped.")
+        if target_history is not None:
+            print_jitter_stats(
+                target_history, tracked_frames, len(target_history)
+            )
         if tracker is not None:
             tracker.release()
             if not args.no_show:

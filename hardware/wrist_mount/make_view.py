@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Render the wrist-mount illustration: wrist_mount_section.png.
 
-Panel A: shaded 3D assembly between the SO-101 wrist parts and the hand.
-Panel B: Y-Z section at X = 9.345 mm (through the XT30 port and hub centre).
+Panel A: shaded 3D assembly between the SO-101 wrist parts and the hand,
+         with the hub cable chain volume in the left lane.
+Panel B: Y-Z section at X = xt30_x (through the XT30 port and hub centre).
+Panel C: Y-Z section at X = chain_cx (through the cable chain lane and its
+         port wall opening, with the R18 bend outside the port wall).
 
 Uses the generated STL files plus, when present, the measured reference
 meshes in /tmp: pcb.glb (hand PCB assembly), so101_ref STLs, hand palm STL.
@@ -54,7 +57,7 @@ def load_pcb_scene():
         g.apply_scale(1000.0)
         v = g.vertices
         g.vertices = np.column_stack([
-            P.pcb_bbox_x / 2.0 - v[:, 0],
+            P.pcb_cx + P.pcb_bbox_x / 2.0 - v[:, 0],
             P.pcb_cy - (v[:, 1] + P.pcb_bbox_y / 2.0),
             v[:, 2] + zoff,
         ])
@@ -136,6 +139,15 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
             wm.Polygon([(-17.5, 3.3), (-13.5, 3.3), (-17.5, 7.3)])),
         D["z_shelf_top"], D["z_shelf_top"] + P.tt_t)
     layers.append((clip_faces(tt, max_faces=2000, seed=4), (0.55, 0.40, 0.75), 0.95))
+    # hub cable chain volume: straight in the left lane through the port wall,
+    # then illustrative R18 bend outside the wall (free air)
+    chain_box = wm.box(D["chain_x0"], P.body_y_min, D["chain_x1"],
+                       P.chain_y_end)
+    chain_in = wm.zprism(chain_box, D["chain_z0"], D["chain_z1"])
+    layers.append((clip_faces(chain_in, max_faces=1500, seed=9),
+                   (0.95, 0.75, 0.15), 0.95))
+    layers.append((clip_faces(chain_bend_mesh(), max_faces=2500, seed=10),
+                   (0.95, 0.75, 0.15), 0.95))
     for g in pcbs:
         layers.append((clip_faces(g, max_faces=2500, seed=5),
                        (0.15, 0.45, 0.22), 1.0))
@@ -163,8 +175,8 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
         poly3d(ax, tris, np.stack([u, v], axis=-1)[order], rgb, alpha, light)
         all_u += [u.min(), u.max()]
         all_v += [v.min(), v.max()]
-    ax.set_xlim(-150, 82)
-    ax.set_ylim(-60, 190)
+    ax.set_xlim(-150, 62)
+    ax.set_ylim(-46, 150)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -179,17 +191,19 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
                     bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none",
                               alpha=0.75))
 
-    note((0, 0, 4), "so101_horn_hub  (Ø20 x 6, 4x M3 on 9.9 sq)", (-146, 55))
-    note((-18, -18, 12.7), "wrist_mount_base  (bottom interface + PCB tray)", (-146, 85))
-    note((-10, -21.5, 19.5), "USB-C port  (flush recess)", (-146, 115))
-    note((9.3, -22, 19.2), "XT30 port\n(face 0.5 proud of boss)", (46, 122))
-    note((-12, 5, 16.0), "hand PCB (STEP) + XIAO", (46, 92))
-    note((5, 14, 34), "TTLinker 35x21x8.3\n(lip pocket, 4 mm key)", (46, 62))
-    note((26, 8, 42), "wrist_mount_body\n(2.4 walls, open back)", (46, 32))
+    note((0, 0, 4), "so101_horn_hub  (Ø20 x 6, 4x M3 on 9.9 sq)", (-148, 22))
+    note((-18, -18, 12.7), "wrist_mount_base  (bottom interface + PCB tray)", (-148, 46))
+    note((-10, -21.5, 19.5), "USB-C port  (flush recess)", (-148, 70))
+    note((9.3, -22, 19.2), "XT30 port\n(face 0.5 proud of boss)", (14, 118))
+    note((-12, 5, 16.0), "hand PCB (STEP) + XIAO", (14, 96))
+    note((D["chain_cx"], -14, 23.0),
+         "hub cable chain lane\n20 x 17 mm, assumed 10x10 chain", (14, 76))
+    note((5, 14, 34), "TTLinker 35x21x8.3\n(lip pocket, 4 mm key)", (14, 56))
+    note((26, 8, 42), "wrist_mount_body\n(2.4 walls, open back)", (14, 34))
     if palm is not None:
-        note((-8, -10, Z_TOP + 14), "hand palm base\n(wrist face, 4x M3)", (42, 2))
+        note((-8, -10, Z_TOP + 14), "hand palm base\n(wrist face, 4x M3)", (14, 14))
     if so101 is not None:
-        note((8, 12, -12), "SO-101 Wrist_Roll Follower\n(published STL)", (-146, -25))
+        note((8, 12, -12), "SO-101 Wrist_Roll Follower\n(published STL)", (-148, -32))
     ax.set_title("A. Assembly: SO-101 wrist (bottom) -> mount -> hand PCB -> hand "
                  "wrist face (top)", fontsize=10, loc="left")
 
@@ -272,24 +286,24 @@ def panel_b(ax, hub, base, body, pcbs, palm, so101):
                                fill=False, ls=":", ec="#666", lw=1.0, zorder=2))
     # Z-level reference lines and labels
     levels = [
-        (Z_TOP, "hand face Z=44.18"),
-        (D["z_plate_under"], "plate underside 40.18"),
-        (D["z_tt_lip_bot"], "TT lip 39.18"),
-        (D["z_shelf_top"], "shelf top 30.38 (seam)"),
-        (D["z_comp_top"], "comp top 27.88"),
-        (D["z_floor_pcb"], "PCB bottom 15.20"),
-        (D["z_body_bot"], "base top 12.70"),
-        (P.arm_stack_z, "horn face 6.00"),
+        (Z_TOP, f"hand face Z={Z_TOP:.2f}"),
+        (D["z_plate_under"], f"plate underside {D['z_plate_under']:.2f}"),
+        (D["z_tt_lip_bot"], f"TT lip {D['z_tt_lip_bot']:.2f}"),
+        (D["z_shelf_top"], f"shelf top {D['z_shelf_top']:.2f} (seam)"),
+        (D["z_comp_top"], f"comp top {D['z_comp_top']:.2f}"),
+        (D["z_floor_pcb"], f"PCB bottom {D['z_floor_pcb']:.2f}"),
+        (D["z_body_bot"], f"base top {D['z_body_bot']:.2f}"),
+        (P.arm_stack_z, f"horn face {P.arm_stack_z:.2f}"),
         (0.0, "hub Z=0"),
     ]
     for z, label in levels:
         ax.axhline(z, color="#888", lw=0.5, ls="--", zorder=0)
-        ax.text(27.5, z, label, fontsize=7.0, va="center", ha="left", color="#222")
+        ax.text(30.0, z, label, fontsize=7.0, va="center", ha="left", color="#222")
     for z in (-5.7,):
         ax.axhline(z, color="#888", lw=0.5, ls=":", zorder=0)
 
-    ax.set_xlim(-28, 46)
-    ax.set_ylim(-24, 70)
+    ax.set_xlim(-30, 66)
+    ax.set_ylim(-24, 68)
     ax.set_aspect("equal")
     ax.set_xlabel("Y (mm):  -Y = port wall / USB-C,  +Y = open back / TTLinker entry",
                   fontsize=8)
@@ -299,15 +313,106 @@ def panel_b(ax, hub, base, body, pcbs, palm, so101):
     ax.set_title(f"B. Section at X = {x0:.2f} mm (through XT30 port and hub axis)",
                  fontsize=10, loc="left")
     # annotate the ports in the section
-    ax.annotate("XT30 hole 12 x 7\nboss face at Y=-19.05",
-                xy=(-19.05, D["xt30_z"]), xytext=(-27.0, 45.0), fontsize=8,
+    ab = dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.8)
+    ax.annotate("XT30 hole 12 x 7\nboss face Y=-19.05",
+                xy=(-19.05, D["xt30_z"]), xytext=(-29.0, 50.0), fontsize=8,
+                bbox=ab, arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("XT30 body (PCB STEP)", xy=(-13.0, 19.2), xytext=(-29.0, 40.0),
+                fontsize=8, bbox=ab, arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("hand screws\nM3 x 10 Torx", xy=(13.44, 42.0), xytext=(34.0, 55.0),
+                fontsize=8, bbox=ab, arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("base front wall\n(base) up to seam", xy=(-21.8, 24.0),
+                xytext=(-29.0, 60.0), fontsize=8, bbox=ab,
                 arrowprops=dict(arrowstyle="->", lw=0.9))
-    ax.annotate("XT30 body (PCB STEP)", xy=(-13.0, 19.2), xytext=(-27.0, 55.0),
-                fontsize=8, arrowprops=dict(arrowstyle="->", lw=0.9))
-    ax.annotate("hand screws\nM3 x 10 Torx", xy=(13.44, 42.0), xytext=(15.0, 50.0),
-                fontsize=8, arrowprops=dict(arrowstyle="->", lw=0.9))
-    ax.annotate("base-body screw\nM3 x 12 csk", xy=(-16.0, 8.0), xytext=(-27.0, 58.0),
-                fontsize=8, arrowprops=dict(arrowstyle="->", lw=0.9))
+
+
+# --------------------------------------------------- chain volume + panel C
+def chain_bend_mesh():
+    """Illustrative R18 bend of the chain outside the port wall (-Y, free air)."""
+    import shapely.geometry as sg
+    y0 = P.body_y_min - 4.0          # short straight stub past the wall face
+    zc = 0.5 * (D["chain_z0"] + D["chain_z1"])
+    r = P.chain_bend_r
+    c = (y0, zc + r)                 # bend centre in (Y, Z)
+    ri, ro = r - P.chain_h / 2.0, r + P.chain_h / 2.0
+    ang = np.linspace(np.pi, 1.5 * np.pi, 25)
+    outer = np.column_stack([c[0] + ro * np.cos(ang), c[1] + ro * np.sin(ang)])
+    inner = np.column_stack([c[0] + ri * np.cos(ang[::-1]),
+                             c[1] + ri * np.sin(ang[::-1])])
+    bend = wm.Polygon(np.vstack([outer, inner]))
+    stub = wm.box(D["chain_x0"], y0, D["chain_x1"], P.body_y_min)
+    # prism along X: build in Y-Z, swap to X-Y then extrude in Z via yprism-like
+    poly_yz = bend.union(sg.box(y0, D["chain_z0"], P.body_y_min + 1.0,
+                                D["chain_z1"]))
+    if poly_yz.geom_type != "Polygon":
+        poly_yz = max(poly_yz.geoms, key=lambda g: g.area)
+    # yprism takes an X-Z polygon; here build with trimesh directly
+    m = trimesh.creation.extrude_polygon(poly_yz, height=P.chain_outer_w)
+    # extrude is along +Z; map (u, v, w) -> (x, y, z) = (w + x0, u, v)
+    v = m.vertices.copy()
+    m.vertices = np.column_stack([v[:, 2] + D["chain_x0"], v[:, 0], v[:, 1]])
+    m.fix_normals()
+    return m
+
+
+def panel_c(ax, base, body):
+    x0 = D["chain_cx"]
+    fill_paths(ax, section_paths(base, x0), "#4c78a8", "#1f3f5f", alpha=0.95)
+    fill_paths(ax, section_paths(body, x0), "#8fa8bf", "#1f3f5f", alpha=0.55,
+               hatch="///")
+    # chain envelope cross-section inside the lane (Y-Z) + bend outside wall
+    z0, z1 = D["chain_z0"], D["chain_z1"]
+    ax.add_patch(Rectangle((P.body_y_min, z0), P.chain_y_end - P.body_y_min,
+                           z1 - z0, fc="#f2bf26", ec="#8a6400", lw=1.2,
+                           alpha=0.9, zorder=6))
+    bend = chain_bend_mesh()
+    sec = bend.section(plane_origin=[x0, 0, 0], plane_normal=[1, 0, 0])
+    if sec is not None:
+        for ent in sec.entities:
+            pts = sec.vertices[ent.points][:, 1:3]
+            if len(pts) > 2:
+                ax.fill(pts[:, 0], pts[:, 1], fc="#f2bf26", ec="#8a6400",
+                        lw=1.2, alpha=0.9, zorder=6)
+    # bend keep-out (outer radius R + outer height) and bend centre
+    y0 = P.body_y_min - 4.0
+    zc = 0.5 * (z0 + z1)
+    c = (y0, zc + P.chain_bend_r)
+    th = np.linspace(np.pi, 1.5 * np.pi, 60)
+    rb = D["chain_bend_outer_r"]
+    ax.plot(c[0] + rb * np.cos(th), c[1] + rb * np.sin(th), "--", color="#b07a00",
+            lw=1.0, zorder=5)
+    ax.plot([c[0]], [c[1]], "+", color="#b07a00", ms=8, zorder=5)
+    ax.plot([c[0], c[0] - rb], [c[1], c[1]], ":", color="#b07a00", lw=0.7,
+            zorder=5)
+    ab = dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85)
+    ax.annotate("port wall opening\n(full lane, 20 x 17)",
+                xy=(P.body_y_min - 0.5, 0.5 * (z0 + z1)),
+                xytext=(-19.0, 36.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("chain 18 x 15 outer\n(assumed 10 x 10, R18)\nclearance 1.0 all round",
+                xy=(-10.0, 21.0), xytext=(-2.0, 46.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate(f"R{P.chain_bend_r:.0f} bend\noutside wall (free air)",
+                xy=(c[0] - 12.0, c[1] - 12.0), xytext=(-61.0, 4.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate(f"bend keep-out\nR{rb:.1f}", xy=(c[0] - rb * 0.707, c[1] - rb * 0.707),
+                xytext=(-61.0, 56.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.axvline(P.body_y_min, color="#444", lw=0.8, ls="-", zorder=2)
+    ax.text(P.body_y_min + 0.7, 64.5, "port wall face Y=-23", fontsize=7,
+            va="top", ha="left", color="#444")
+
+    ax.set_xlim(-62, 28)
+    ax.set_ylim(-14, 66)
+    ax.set_aspect("equal")
+    ax.set_xlabel("Y (mm):  -Y = port wall / free air,  +Y = open back / PCB",
+                  fontsize=8)
+    ax.set_ylabel("Z (mm)", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.grid(True, lw=0.3, alpha=0.35)
+    ax.set_title(f"C. Section at X = {x0:.2f} mm (cable chain lane through "
+                 f"port wall, R{P.chain_bend_r:.0f} bend outside)",
+                 fontsize=10, loc="left")
 
 
 def main():
@@ -318,14 +423,16 @@ def main():
     palm = load_palm()
     so101 = load_so101()
 
-    fig = plt.figure(figsize=(18, 10.5), dpi=150)
-    ax1 = fig.add_axes([0.01, 0.03, 0.50, 0.90])
-    ax2 = fig.add_axes([0.505, 0.08, 0.485, 0.85])
+    fig = plt.figure(figsize=(19, 14), dpi=150)
+    ax1 = fig.add_axes([0.01, 0.12, 0.47, 0.74])
+    ax2 = fig.add_axes([0.49, 0.50, 0.50, 0.42])
+    ax3 = fig.add_axes([0.49, 0.05, 0.50, 0.40])
     panel_a(ax1, hub, base, body, pcbs, palm, so101)
     panel_b(ax2, hub, base, body, pcbs, palm, so101)
-    fig.suptitle("Aero Hand Open - SO-101 wrist mount v0  |  all dimensions mm  |  "
-                 "hub/base/body printed parts, PCB + XT30 measured from "
-                 "Aero-Hand-Open-Right.step", fontsize=11, x=0.01, ha="left")
+    panel_c(ax3, base, body)
+    fig.suptitle("Aero Hand Open - SO-101 wrist mount v0 + hub cable chain lane  |  "
+                 "all dimensions mm  |  chain: assumed 10x10 chain, R18, "
+                 "18x15 outer envelope", fontsize=11, x=0.01, ha="left")
     out = os.path.join(HERE, "wrist_mount_section.png")
     fig.savefig(out, facecolor="white")
     print("wrote", out)

@@ -287,6 +287,82 @@ def main():
     print("  wrist mounting plane = bottom of part 12 sleeves at Z=-106;")
     print("  sleeves are 5.7 mm tall at 26.88 mm square, centre (-7.5, 0) in STEP frame.")
 
+    # ------------------------------------------------------ hub cable chain
+    print("\n== Hub cable chain (assumed standard drag chain) ==")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import wrist_mount as wm
+    p = wm.Params()
+    p.base_plate_t = round(p.insert_depth + p.insert_cap_t, 4)
+    d = wm.derived(p)
+    rim_v0 = p.pcb_bbox_x / 2.0 + p.pocket_clear + p.pocket_wall  # 22.675
+    v0_clear = {
+        "continuous_chain_passage_mm": 0.0,
+        "pcb_front_to_port_wall_inner_gap_mm": round((p.pcb_cy - p.pcb_bbox_y / 2.0) - d["port_inner_y"], 2),
+        "side_corridor_w_mm": round((32.0 - p.wall_t) - rim_v0, 3),
+        "side_corridor_h_mm": round(28.38 - 12.7, 2),
+        "side_corridor_note": "between PCB rim outer face and body inner wall; dead-ends at the closed port wall and is cut by 4 posts",
+        "bottom_wire_channel_w_mm": p.channel_w,
+        "bottom_wire_channel_h_mm": p.channel_d,
+        "bottom_wire_channel_note": "flat slot 3.0 x 1.5 mm in base top at X=+-26, Y -11..11; dead-ends, cannot pass a chain link",
+        "v0_note": "v0 base has a solid front port wall (only XT30 and USB-C holes) and no chain opening: the chain cannot pass from PCB to the port wall.",
+    }
+    clear_outer = d["chain_x0"] - d["chain_lane_x0"]
+    rim_new = p.pcb_cx - p.pcb_bbox_x / 2.0 - p.pocket_clear - p.pocket_wall
+    clear_inner = rim_new - d["chain_x1"]
+    clear_floor = d["chain_z0"] - d["z_body_bot"]
+    clear_roof = d["chain_lane_top"] - d["chain_z1"]
+    chain = {
+        "status": "assumed",
+        "assumption": "Standard 10 x 10 mm open drag chain with R18 bend radius. No hub cable chain model or data is published in the repo or docs, so this conservative standard size is assumed. All values are Params and can be changed with --set.",
+        "source": [
+            "LDO cable chain guide https://docs.ldomotors.com/en/guides/cable_chain_guide (10x10 = internal 10x10, R18 = 18 mm bend)",
+            "Pi Hut 10x10 open drag chain: outer 17.5 x 15 mm",
+            "Maker Store 10x10 drag chain: outer 18.1 x 15.2 mm",
+            "Olimex DRAG-CHAIN-10X10: R18",
+            "salecnc 7x7 chain: outer 10 x 13 mm, R18 (smaller option)",
+        ],
+        "internal_w_mm": p.chain_w,
+        "internal_h_mm": p.chain_h,
+        "outer_w_mm": p.chain_outer_w,
+        "outer_h_mm": p.chain_outer_h,
+        "bend_radius_mm": p.chain_bend_r,
+        "lane_clearance_mm": p.chain_clear,
+        "v0_free_space": v0_clear,
+        "new_lane": {
+            "duct_w_mm": round(d["chain_duct_w"], 2),
+            "duct_h_mm": round(d["chain_duct_h"], 2),
+            "x_min_mm": round(d["chain_lane_x0"], 2),
+            "x_max_mm": round(d["chain_lane_x1"], 2),
+            "z_min_mm": round(d["z_body_bot"], 2),
+            "z_max_mm": round(d["chain_lane_top"], 2),
+            "chain_x_min_mm": round(d["chain_x0"], 2),
+            "chain_x_max_mm": round(d["chain_x1"], 2),
+            "chain_z_min_mm": round(d["chain_z0"], 2),
+            "chain_z_max_mm": round(d["chain_z1"], 2),
+            "straight_run_y_min_mm": p.body_y_min,
+            "straight_run_y_max_mm": p.chain_y_end,
+            "straight_run_mm": round(p.chain_y_end - p.body_y_min, 2),
+            "clearance_outer_mm": round(clear_outer, 3),
+            "clearance_inner_mm": round(clear_inner, 3),
+            "clearance_floor_mm": round(clear_floor, 3),
+            "clearance_roof_mm": round(clear_roof, 3),
+            "opening_in_port_wall": True,
+            "bend_outside_port_wall": True,
+            "bend_keepout_outer_r_mm": round(d["chain_bend_outer_r"], 2),
+            "outside_30x30_keepout": bool(d["chain_x1"] <= -p.keepout_square / 2.0),
+            "pcb_cx_mm": p.pcb_cx,
+            "body_x_mm": p.body_x,
+        },
+        "to_measure_on_real_arm": [
+            "chain outer width (links) in mm; must be <= chain_outer_w (18.0) to fit the lane with 1.0 mm clearance each side",
+            "chain outer height in mm; must be <= chain_outer_h (15.0) for the 17.0 mm duct height",
+            "minimum bend radius in mm; assumed R18; the bend must stay outside the port wall face (Y=-23) in free air",
+            "real chain routing: bend direction (up/down/side) and distance to the servo PCB connector",
+        ],
+    }
+    rep["cable_chain"] = chain
+    print(json.dumps(chain, indent=2))
+
     if args.out:
         with open(args.out, "w") as f:
             json.dump(rep, f, indent=2)

@@ -79,21 +79,37 @@ class Params:
     keepout_square: float = 30.0    # flat centre square, no pockets/wires
 
     # --- body ---
-    body_x: float = 64.0            # body width (X ±32)
+    body_x: float = 74.8            # auto: 2*(lane outer + duct + wall_t)
     body_y_min: float = -23.0       # connector wall outer face
     body_y_max: float = 25.2        # open back edge
-    corner_r: float = 12.0
+    corner_r: float = 5.0
     wall_t: float = 2.4
     pocket_wall: float = 2.0        # rim / pocket wall thickness
     open_back_y: float = 5.0        # back opening starts at this Y
-    post_x: float = 27.0            # base-to-body screw pattern (4x)
-    post_y: float = 16.0            # moved in: clear of base front block / corners
+    post_x: float = 32.5            # right corner posts (2x at Y=+-post_y)
+    post_y: float = 15.5
+    post_bl_x: float = 30.0         # back-left post (X=-post_bl_x, Y=+post_bl_y)
+    post_bl_y: float = 18.0         # front-left post removed: chain lane runs there
     post_d: float = 8.0
     post_screw_d: float = 3.4
     post_csk_d: float = 6.4         # 90 deg countersink for M3 flat head
     post_csk_depth: float = 1.5
 
+    # --- hub cable chain (drag chain) lane, left side, straight to port wall ---
+    # ASSUMED standard 10 x 10 mm open drag chain, R18: outer 18 x 15 mm
+    # (Pi Hut 17.5 x 15, Maker Store 18.1 x 15.2, Olimex DRAG-CHAIN-10X10 R18).
+    # No chain is published for the Aero Hand Open; these are parameters.
+    chain_w: float = 10.0           # ASSUMED internal width
+    chain_h: float = 10.0           # ASSUMED internal height
+    chain_outer_w: float = 18.0     # ASSUMED outer width (links)
+    chain_outer_h: float = 15.0     # ASSUMED outer height (links)
+    chain_clear: float = 1.0        # clearance per side around the outer envelope
+    chain_bend_r: float = 18.0      # ASSUMED minimum bend radius R18 (outside wall)
+    chain_x_inner: float = -15.0    # lane inner edge; 30x30 keep-out ends at X=-15
+    chain_y_end: float = 2.0        # chain start Y beside the PCB (open back)
+
     # --- hand PCB (MEASURED outline from KiCad Edge.Cuts + PCB STEP) ---
+    pcb_cx: float = 8.0             # board centre X (auto: clears chain lane)
     pcb_cy: float = 1.2             # board centre Y in mount frame
     pcb_t: float = 1.6              # stated board thickness (STEP 1.0, KiCad 1.09)
     pcb_bottom_clear: float = 2.5   # MEASURED through-hole pins reach 2.42 below PCB
@@ -202,17 +218,23 @@ def board_local_polygon() -> Polygon:
 
 
 def board_mount_polygon(p: Params) -> Polygon:
-    """Hand PCB outline rotated 180 deg and placed at (0, p.pcb_cy)."""
+    """Hand PCB outline rotated 180 deg and placed at (pcb_cx, pcb_cy)."""
     hx, hy = p.pcb_bbox_x / 2.0, p.pcb_bbox_y / 2.0
     return shp_transform(
-        lambda x, y, z=None: (hx - x, p.pcb_cy - (y + hy)),
+        lambda x, y, z=None: (p.pcb_cx + hx - x, p.pcb_cy - (y + hy)),
         board_local_polygon(),
     )
 
 
 def local_to_mount(x: float, y: float, p: Params):
     hx, hy = p.pcb_bbox_x / 2.0, p.pcb_bbox_y / 2.0
-    return hx - x, p.pcb_cy - (y + hy)
+    return p.pcb_cx + hx - x, p.pcb_cy - (y + hy)
+
+
+def post_holes(p: Params):
+    """Base-to-body screw positions (3): two right posts + back-left post."""
+    return [(p.post_x, -p.post_y), (p.post_x, p.post_y),
+            (-p.post_bl_x, p.post_bl_y)]
 
 
 def derived(p: Params) -> dict:
@@ -221,7 +243,19 @@ def derived(p: Params) -> dict:
     z_lip_pcb = z_floor_pcb + p.pcb_t + p.pocket_extra_depth
     z_pcb_rim_top = z_lip_pcb + p.lip_t
     z_comp_top = z_floor_pcb + p.pcb_t + p.pcb_comp_above_top
-    z_shelf_bot = z_comp_top + p.shelf_clear
+    # chain lane: straight box from the base top up to the shelf underside
+    chain_duct_w = p.chain_outer_w + 2.0 * p.chain_clear
+    chain_cx = p.chain_x_inner - chain_duct_w / 2.0
+    chain_x0 = chain_cx - p.chain_outer_w / 2.0
+    chain_x1 = chain_cx + p.chain_outer_w / 2.0
+    chain_z0 = z_bot + p.chain_clear
+    chain_z1 = chain_z0 + p.chain_outer_h
+    chain_lane_x0 = p.chain_x_inner - chain_duct_w
+    chain_lane_x1 = p.chain_x_inner
+    # shelf underside = lane roof = max(component clearance, chain roof + clear)
+    z_shelf_bot = max(z_comp_top + p.shelf_clear, chain_z1 + p.chain_clear)
+    chain_lane_top = z_shelf_bot
+    chain_duct_h = chain_lane_top - z_bot
     z_shelf_top = z_shelf_bot + p.shelf_t
     z_tt_lip_bot = z_shelf_top + p.tt_t + p.pocket_extra_depth
     z_tt_rim_top = z_tt_lip_bot + p.lip_t
@@ -238,6 +272,17 @@ def derived(p: Params) -> dict:
         z_lip_pcb=z_lip_pcb,
         z_pcb_rim_top=z_pcb_rim_top,
         z_comp_top=z_comp_top,
+        chain_duct_w=chain_duct_w,
+        chain_duct_h=chain_duct_h,
+        chain_lane_top=chain_lane_top,
+        chain_cx=chain_cx,
+        chain_x0=chain_x0,
+        chain_x1=chain_x1,
+        chain_z0=chain_z0,
+        chain_z1=chain_z1,
+        chain_lane_x0=chain_lane_x0,
+        chain_lane_x1=chain_lane_x1,
+        chain_bend_outer_r=p.chain_bend_r + p.chain_outer_h,
         z_shelf_bot=z_shelf_bot,
         z_shelf_top=z_shelf_top,
         z_tt_lip_bot=z_tt_lip_bot,
@@ -406,7 +451,7 @@ def pcb_lips_polygon(p: Params, d: dict) -> Polygon:
                       p.pcb_bbox_x - 1.0, -p.pcb_bbox_y + p.lip_w)
     lips = unary_union([lip_a_local, lip_b_local])
     lips = shp_transform(
-        lambda x, y, z=None: (p.pcb_bbox_x / 2.0 - x,
+        lambda x, y, z=None: (p.pcb_cx + p.pcb_bbox_x / 2.0 - x,
                               p.pcb_cy - (y + p.pcb_bbox_y / 2.0)),
         lips,
     )
@@ -422,7 +467,7 @@ def pcb_front_lips(p: Params, d: dict) -> Polygon:
     # The XIAO module covers the front edge from X=-19.08 to X=-1.30
     # (Z 16.64..18.09) and the USB-C shell sits at X -14.65..-5.71, so only
     # the small front-left corner margin is free for a lip.
-    return box(-20.1, y0 - 1.0, -19.25, y1)
+    return box(p.pcb_cx - 20.1, y0 - 1.0, p.pcb_cx - 19.25, y1)
 
 
 def pcb_left_lip(p: Params) -> Polygon:
@@ -431,8 +476,8 @@ def pcb_left_lip(p: Params) -> Polygon:
     Overhangs the board 1.0 mm; the XIAO sits 1.295 mm inside this edge.
     Embeds 1.0 mm into the rim wall (pocket boundary X=-20.675).
     """
-    return box(-p.pcb_bbox_x / 2.0 - p.pocket_clear - 1.0,
-               -20.3 + 1.0, -p.pcb_bbox_x / 2.0 + p.lip_w,
+    return box(p.pcb_cx - p.pcb_bbox_x / 2.0 - p.pocket_clear - 1.0,
+               -20.3 + 1.0, p.pcb_cx - p.pcb_bbox_x / 2.0 + p.lip_w,
                -0.3 - 1.0)
 
 
@@ -458,13 +503,11 @@ def make_base(p: Params, d: dict) -> trimesh.Trimesh:
     cuts.append(cyl(0.0, 0.0, p.adapter_center_d, z0 - 1.0, z1 + 1.0))
     cuts.append(cyl(0.0, p.hub_key_y, p.hub_key_d + 0.2, z0 - 1.0,
                     z0 + p.hub_key_depth, n=32))
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            x, y = sx * p.post_x, sy * p.post_y
-            cuts.append(cyl(x, y, p.post_screw_d, z0 - 1.0, z1 + 1.0))
-            cuts.append(frustum(x, y, p.post_csk_d / 2.0,
-                                p.post_screw_d / 2.0 + 0.05,
-                                z0 - 0.01, z0 + p.post_csk_depth))
+    for x, y in post_holes(p):
+        cuts.append(cyl(x, y, p.post_screw_d, z0 - 1.0, z1 + 1.0))
+        cuts.append(frustum(x, y, p.post_csk_d / 2.0,
+                            p.post_screw_d / 2.0 + 0.05,
+                            z0 - 0.01, z0 + p.post_csk_depth))
     # 1.5 mm wire channels in the base plate top, clear of insert bosses
     for sx in (-1.0, 1.0):
         xc = sx * p.channel_x
@@ -501,10 +544,14 @@ def make_base(p: Params, d: dict) -> trimesh.Trimesh:
                             p.usbc_hole_w, p.usbc_hole_h, 1.5)
     xt_hole = rounded_rect(d["xt30_x"], d["xt30_z"],
                            p.xt30_hole_w, p.xt30_hole_h, 1.5)
+    # dedicated chain opening through the port wall: full lane cross-section
+    chain_cut = box(d["chain_lane_x0"], z1, d["chain_lane_x1"],
+                    d["chain_lane_top"])
     front_cuts = [
         yprism(usb_recess, p.body_y_min - 0.5, d["usbc_face_y"]),
         yprism(usb_hole, d["usbc_face_y"] - 1.0, d["port_inner_y"] + 0.5),
         yprism(xt_hole, p.body_y_min - 1.0, d["xt30_boss_face_y"] + 0.1),
+        yprism(chain_cut, p.body_y_min - 0.5, d["port_inner_y"] + 0.5),
     ]
     front_block = diff(front_block, front_cuts)
 
@@ -541,7 +588,7 @@ def make_base(p: Params, d: dict) -> trimesh.Trimesh:
     xt_clear_local = box(p.xt30_body_x0 - c, p.xt30_body_y0 - c,
                          p.xt30_body_x1 + c, p.xt30_body_y1 + c)
     xt_clear = shp_transform(
-        lambda x, y, z=None: (p.pcb_bbox_x / 2.0 - x,
+        lambda x, y, z=None: (p.pcb_cx + p.pcb_bbox_x / 2.0 - x,
                               p.pcb_cy - (y + p.pcb_bbox_y / 2.0)),
         xt_clear_local)
     base_all = diff(base_all, [zprism(xt_clear, z1, d["z_pcb_rim_top"] + 0.5)])
@@ -568,18 +615,20 @@ def make_body(p: Params, d: dict) -> trimesh.Trimesh:
     y_end = p.body_y_min - 1.0
     front_cut = fp.intersection(box(-100.0, y_end, 100.0, d["port_inner_y"]))
     body = diff(body, [zprism(polygon_only(front_cut), z_bot - 1.0, z_seam)])
+    # chain lane: keep the full lane rectangle open below the shelf, including
+    # the front-left inner corner fillet that would eat the lane clearance
+    lane_low = box(d["chain_lane_x0"], p.body_y_min - 1.0,
+                   d["chain_lane_x1"], p.chain_y_end + p.chain_clear)
+    body = diff(body, [zprism(lane_low, z_bot - 1.0, d["z_shelf_bot"])])
 
     # shelf between PCB chamber and TTLinker chamber
     shelf_poly = fp.intersection(
         box(-x_in, d["port_inner_y"], x_in, p.body_y_max))
     shelf = zprism(shelf_poly, d["z_shelf_bot"], d["z_shelf_top"])
 
-    # 4 corner posts for the base-to-body screws
-    posts = []
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            posts.append(cyl(sx * p.post_x, sy * p.post_y, p.post_d,
-                             z_bot, z_under, n=48))
+    # 3 posts for the base-to-body screws (front-left is the chain lane)
+    posts = [cyl(x, y, p.post_d, z_bot, z_under, n=48)
+             for x, y in post_holes(p)]
 
     # TTLinker pocket block under the top plate, open at the back (+Y)
     tt_half = p.tt_x / 2.0 + p.pocket_clear
@@ -620,10 +669,9 @@ def make_body(p: Params, d: dict) -> trimesh.Trimesh:
                             d["z_shelf_top"] + 0.5))
 
     # --- base-to-body post insert pockets (from body bottom) ---
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            cuts.append(cyl(sx * p.post_x, sy * p.post_y, p.insert_d,
-                            z_bot - 1.0, z_bot + p.insert_depth, n=48))
+    for x, y in post_holes(p):
+        cuts.append(cyl(x, y, p.insert_d, z_bot - 1.0,
+                        z_bot + p.insert_depth, n=48))
 
     # keep the body clear of the base PCB tray (front corner wall sliver)
     cuts.append(zprism(pcb_rim_polygon(p, d), z_bot - 0.5,
@@ -712,8 +760,8 @@ def run_checks(p: Params, d: dict, hub, base, body, log: list) -> None:
                  d["z_floor_pcb"] - 0.5):
         # the X=0 edge maps to +X; test a point 0.7 mm inside the rim
         pass
-    if not solid(base, p.pcb_bbox_x / 2.0 - 0.3 - 0.75, p.pcb_cy + 3.0,
-                 d["z_floor_pcb"] - 0.5):
+    if not solid(base, p.pcb_cx + p.pcb_bbox_x / 2.0 - 0.3 - 0.75,
+                 p.pcb_cy + 3.0, d["z_floor_pcb"] - 0.5):
         raise SystemExit("CHECK FAILED: PCB support ledge missing")
     # XT30 body overhangs the diagonal board edge: that rim area must be open
     xtx, xty = local_to_mount(5.0, -2.0, p)
@@ -758,8 +806,74 @@ def run_checks(p: Params, d: dict, hub, base, body, log: list) -> None:
         if vol > 0.05:
             raise SystemExit(f"CHECK FAILED: {nm} overlap {vol:.3f} mm^3")
     # body back-stop finger behind the board back edge, clear of the board
-    if solid(body, 6.5, 22.6, d["z_floor_pcb"] + 1.0):
+    if solid(body, 6.5 + p.pcb_cx, 22.6, d["z_floor_pcb"] + 1.0):
         raise SystemExit("CHECK FAILED: back-stop finger intrudes into PCB")
+
+    # ---- hub cable chain lane: straight from PCB to port wall ----
+    # chain envelope box from chain_y_end through the port wall, 1 mm past face
+    cb = trimesh.creation.box(extents=[p.chain_outer_w,
+                                      p.chain_y_end - (p.body_y_min - 1.0),
+                                      p.chain_outer_h])
+    cb.apply_translation([
+        d["chain_cx"],
+        0.5 * (p.chain_y_end + p.body_y_min - 1.0),
+        0.5 * (d["chain_z0"] + d["chain_z1"]),
+    ])
+    for nm, m in (("base", base), ("body", body)):
+        ov = inter(cb, m)
+        vol = float(ov.volume) if len(ov.vertices) else 0.0
+        del ov
+        log.append(f"chain envelope overlap {nm} = {vol:.3f} mm^3")
+        if vol > 0.05:
+            raise SystemExit(f"CHECK FAILED: chain envelope hits {nm} "
+                             f"({vol:.3f} mm^3)")
+    # lane walls: base floor under lane, port wall band above opening,
+    # body outer wall left of lane, shelf roof above lane, PCB rim inside lane
+    if not solid(base, d["chain_cx"], -10.0, p.arm_stack_z + 2.0):
+        raise SystemExit("CHECK FAILED: base plate under chain lane missing")
+    if solid(base, d["chain_cx"], 0.5 * (p.body_y_min + d["port_inner_y"]),
+             d["chain_lane_top"] - 0.5):
+        raise SystemExit("CHECK FAILED: chain opening in port wall blocked")
+    if not solid(base, d["chain_cx"], 0.5 * (p.body_y_min + d["port_inner_y"]),
+                 d["chain_lane_top"] + 0.8):
+        raise SystemExit("CHECK FAILED: no port wall band above chain opening")
+    if not solid(body, d["chain_lane_x0"] - 1.2, 0.0,
+                 0.5 * (d["chain_z0"] + d["chain_z1"])):
+        raise SystemExit("CHECK FAILED: body side wall left of chain lane missing")
+    if not solid(body, d["chain_cx"], 0.0, d["chain_lane_top"] + 0.5):
+        raise SystemExit("CHECK FAILED: shelf roof above chain lane missing")
+    rim_outer_left = (p.pcb_cx - p.pcb_bbox_x / 2.0 - p.pocket_clear
+                      - p.pocket_wall)
+    clear_outer = d["chain_x0"] - d["chain_lane_x0"]
+    clear_inner = rim_outer_left - d["chain_x1"]
+    clear_floor = d["chain_z0"] - d["z_body_bot"]
+    clear_roof = d["chain_lane_top"] - d["chain_z1"]
+    min_clear = min(clear_outer, clear_inner, clear_floor, clear_roof,
+                    p.chain_clear)
+    log.append(f"chain lane cross-section = {d['chain_duct_w']:.2f} x "
+               f"{d['chain_duct_h']:.2f} mm (X {d['chain_lane_x0']:.2f}.."
+               f"{d['chain_lane_x1']:.2f}, Z {d['z_body_bot']:.2f}.."
+               f"{d['chain_lane_top']:.2f})")
+    log.append(f"chain envelope = {p.chain_w:.1f} x {p.chain_h:.1f} internal, "
+               f"{p.chain_outer_w:.1f} x {p.chain_outer_h:.1f} outer; "
+               f"clearance outer {clear_outer:.2f}, inner {clear_inner:.2f}, "
+               f"floor {clear_floor:.2f}, roof {clear_roof:.2f} mm")
+    if min_clear < p.chain_clear - 1e-6:
+        raise SystemExit("CHECK FAILED: chain lane clearance below chain_clear")
+    if rim_outer_left < d["chain_lane_x1"]:
+        raise SystemExit("CHECK FAILED: PCB rim intrudes into chain lane")
+    if d["chain_x1"] > -p.keepout_square / 2.0:
+        raise SystemExit("CHECK FAILED: chain is inside the 30x30 keep-out")
+    log.append(f"chain lane outside 30x30 keep-out: chain inner face X="
+               f"{d['chain_x1']:.2f} (keep-out edge {-p.keepout_square / 2.0:.2f})")
+    log.append(f"chain straight run = {p.chain_y_end - p.body_y_min:.1f} mm "
+               f"(Y {p.body_y_min:.1f}..{p.chain_y_end:.1f}); bend R"
+               f"{p.chain_bend_r:.0f} sits outside the port wall; bend "
+               f"keep-out outer radius {d['chain_bend_outer_r']:.1f} mm; "
+               f"nothing of the mount is in front of Y={p.body_y_min:.1f}")
+    if abs(base.bounds[0][1] - p.body_y_min) > 1e-3 or \
+       abs(body.bounds[0][1] - p.body_y_min) > 1e-3:
+        raise SystemExit("CHECK FAILED: mount part in front of port wall")
 
     # 4. wire channels clear of the four bottom insert bosses
     from shapely.geometry import Point
@@ -828,8 +942,17 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     p = parse_sets(Params(), args.set)
-    p.base_plate_t = round(p.insert_depth + p.insert_cap_t, 4) if not any(
-        s.startswith("base_plate_t=") for s in (args.set or [])) else p.base_plate_t
+    explicit = {s.split("=", 1)[0] for s in (args.set or [])}
+    if "base_plate_t" not in explicit:
+        p.base_plate_t = round(p.insert_depth + p.insert_cap_t, 4)
+    # auto-size the body and PCB X so the chain lane fits between the PCB rim
+    # and the left body wall, outside the 30x30 bottom keep-out
+    if "body_x" not in explicit:
+        duct_w = p.chain_outer_w + 2.0 * p.chain_clear
+        p.body_x = round(2.0 * (-p.chain_x_inner + duct_w + p.wall_t), 4)
+    if "pcb_cx" not in explicit:
+        p.pcb_cx = round(p.chain_x_inner + p.pcb_bbox_x / 2.0 + p.pocket_clear
+                         + p.pocket_wall + 0.325, 4)
     d = derived(p)
 
     log = []

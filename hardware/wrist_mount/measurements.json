@@ -255,5 +255,64 @@
       27.78178596496582,
       105.375
     ]
-  ]
+  ],
+  "cable_chain": {
+    "status": "assumed",
+    "assumption": "Standard 10 x 10 mm open drag chain with R18 bend radius. No hub cable chain model or data is published in the repo or docs, so this conservative standard size is assumed. All values are Params and can be changed with --set.",
+    "source": [
+      "LDO cable chain guide https://docs.ldomotors.com/en/guides/cable_chain_guide (10x10 = internal 10x10, R18 = 18 mm bend)",
+      "Pi Hut 10x10 open drag chain: outer 17.5 x 15 mm",
+      "Maker Store 10x10 drag chain: outer 18.1 x 15.2 mm",
+      "Olimex DRAG-CHAIN-10X10: R18",
+      "salecnc 7x7 chain: outer 10 x 13 mm, R18 (smaller option)"
+    ],
+    "internal_w_mm": 10.0,
+    "internal_h_mm": 10.0,
+    "outer_w_mm": 18.0,
+    "outer_h_mm": 15.0,
+    "bend_radius_mm": 18.0,
+    "lane_clearance_mm": 1.0,
+    "v0_free_space": {
+      "continuous_chain_passage_mm": 0.0,
+      "pcb_front_to_port_wall_inner_gap_mm": 0.3,
+      "side_corridor_w_mm": 6.925,
+      "side_corridor_h_mm": 15.68,
+      "side_corridor_note": "between PCB rim outer face and body inner wall; dead-ends at the closed port wall and is cut by 4 posts",
+      "bottom_wire_channel_w_mm": 3.0,
+      "bottom_wire_channel_h_mm": 1.5,
+      "bottom_wire_channel_note": "flat slot 3.0 x 1.5 mm in base top at X=+-26, Y -11..11; dead-ends, cannot pass a chain link",
+      "v0_note": "v0 base has a solid front port wall (only XT30 and USB-C holes) and no chain opening: the chain cannot pass from PCB to the port wall."
+    },
+    "new_lane": {
+      "duct_w_mm": 20.0,
+      "duct_h_mm": 17.0,
+      "x_min_mm": -35.0,
+      "x_max_mm": -15.0,
+      "z_min_mm": 12.7,
+      "z_max_mm": 29.7,
+      "chain_x_min_mm": -34.0,
+      "chain_x_max_mm": -16.0,
+      "chain_z_min_mm": 13.7,
+      "chain_z_max_mm": 28.7,
+      "straight_run_y_min_mm": -23.0,
+      "straight_run_y_max_mm": 2.0,
+      "straight_run_mm": 25.0,
+      "clearance_outer_mm": 1.0,
+      "clearance_inner_mm": 1.325,
+      "clearance_floor_mm": 1.0,
+      "clearance_roof_mm": 1.0,
+      "opening_in_port_wall": true,
+      "bend_outside_port_wall": true,
+      "bend_keepout_outer_r_mm": 33.0,
+      "outside_30x30_keepout": true,
+      "pcb_cx_mm": 8.0,
+      "body_x_mm": 74.8
+    },
+    "to_measure_on_real_arm": [
+      "chain outer width (links) in mm; must be <= chain_outer_w (18.0) to fit the lane with 1.0 mm clearance each side",
+      "chain outer height in mm; must be <= chain_outer_h (15.0) for the 17.0 mm duct height",
+      "minimum bend radius in mm; assumed R18; the bend must stay outside the port wall face (Y=-23) in free air",
+      "real chain routing: bend direction (up/down/side) and distance to the servo PCB connector"
+    ]
+  }
 }

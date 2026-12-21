@@ -7,13 +7,13 @@ The mount has **three printed parts**:
 | File | Part | Z range (mm) | Role |
 | --- | --- | --- | --- |
 | `stl/so101_horn_hub.stl` | horn hub | 0..8 | Bolts to the SO-101 horn (4× M3 on 9.9 mm square). Ø8 spigot and Ø2.6 key pin lock into the base. |
-| `stl/wrist_mount_base.stl` | base | 6..30.38 | Bottom plate with the official future-proof interface, PCB tray, and front port wall (XT30 boss + USB-C recess/hole). |
-| `stl/wrist_mount_body.stl` | body | 12.7..44.18 | Cage walls, shelf, TTLinker pocket, hand top plate, 4 corner posts, back-stop finger. Open back. |
+| `stl/wrist_mount_base.stl` | base | 6..31.7 | Bottom plate with the official future-proof interface, PCB tray, front port wall (XT30 boss + USB-C recess/hole), and the dedicated cable chain opening through the port wall. |
+| `stl/wrist_mount_body.stl` | body | 12.7..45.5 | Cage walls, shelf, TTLinker pocket, hand top plate, 3 posts, back-stop finger. Open back. Left side is the straight cable chain lane. |
 
 `stl/wrist_mount_assembly.stl` is the three parts placed together (not a printable part).
-`wrist_mount_section.png` shows the assembly in 3D and one Y-Z section at X = 9.38 mm (through the XT30 port and hub axis).
+`wrist_mount_section.png` shows the assembly in 3D, a Y-Z section at X = 17.35 mm (through the XT30 port and hub axis), and a Y-Z section at X = -25.0 mm (through the cable chain lane, its port wall opening and the R18 bend outside the wall).
 
-Frame: origin at the SO-101 horn top face centre. +Z goes toward the hand, +X is width, +Y is the open back. The port wall is at -Y. Total height from the horn face is **44.18 mm** (base starts at Z = 6.0; hand face at Z = 44.18).
+Frame: origin at the SO-101 horn top face centre. +Z goes toward the hand, +X is width, +Y is the open back. The port wall is at -Y. Total height from the horn face is **45.50 mm** (base starts at Z = 6.0; hand face at Z = 45.50).
 
 ## Files
 
@@ -39,7 +39,9 @@ python3 hardware/wrist_mount/make_view.py
 
 `--out` selects the output folder. `--set name=value` overrides any parameter in the `Params` dataclass (repeatable). `--report` writes the parameter, derived and check log as JSON. The SO-101 reference files for `measure_reference.py` are the public files `Wrist_Roll_Follower_SO101.stl` / `Wrist_Roll_Pitch_SO101.stl` from `TheRobotStudio/SO-ARM100` (`STL/SO101/Individual/`); they are not stored in this repo.
 
-The generator checks and stops on failure: watertight parts, SO-101 clearance below Z = 6, PCB pocket clearance 0.30 mm, open bottom insert pockets and centre hole, open pin well, PCB support ledge and lips, hand screw holes/counterbores, open ports, port wall seam, PCB slide-in path, assembly overlaps (hub/base/body), wire-channel distance to insert bosses, and the 30 × 30 mm bottom keep-out.
+The generator checks and stops on failure: watertight parts, SO-101 clearance below Z = 6, PCB pocket clearance 0.30 mm, open bottom insert pockets and centre hole, open pin well, PCB support ledge and lips, hand screw holes/counterbores, open ports, port wall seam, PCB slide-in path, assembly overlaps (hub/base/body), wire-channel distance to insert bosses, the 30 × 30 mm bottom keep-out, and the cable chain lane (chain envelope overlap with base and body = 0 mm³, lane clearance ≥ `chain_clear`, opening and wall band present, chain outside the 30 × 30 keep-out, no mount part in front of the port wall face).
+
+`body_x` and `pcb_cx` are auto-computed in `main()` from the chain parameters unless you pass them with `--set`. Example: `--set chain_outer_w=13 --set chain_outer_h=10` shrinks the body to 64.8 mm wide and the mount back to 44.18 mm high.
 
 ## Main parameters (`Params` in `wrist_mount.py`)
 
@@ -56,10 +58,16 @@ The generator checks and stops on failure: watertight parts, SO-101 clearance be
 | Bottom | `adapter_square` / `adapter_center_d` | 26.88 / 8.2 | future-proof interface |
 | | `insert_d` / `insert_depth` / `insert_cap_t` | 4.6 / 5.7 / 1.0 | McMaster 94459A140; base plate 6.7 thick |
 | | `keepout_square` | 30.0 | centre keep-out free of pockets/wires |
-| Body | `body_x` / `body_y_min` / `body_y_max` / `corner_r` | 64 / -23 / 25.2 / 12 | outer envelope |
+| Body | `body_x` / `body_y_min` / `body_y_max` / `corner_r` | 74.8 / -23 / 25.2 / 5.0 | outer envelope (`body_x` auto) |
 | | `wall_t` / `pocket_wall` | 2.4 / 2.0 | body wall / PCB rim wall |
-| | `post_x` / `post_y` | 27.0 / 16.0 | base-to-body screw pattern |
-| PCB | `pcb_cy` | 1.2 | board centre Y in mount frame |
+| | `post_x` / `post_y` | 32.5 / 15.5 | two right base-to-body posts |
+| | `post_bl_x` / `post_bl_y` | 30.0 / 18.0 | back-left post (X = -30, Y = +18); no front-left post |
+| Cable chain | `chain_w` / `chain_h` | 10.0 / 10.0 | **assumed** internal chain size |
+| | `chain_outer_w` / `chain_outer_h` | 18.0 / 15.0 | **assumed** outer link envelope |
+| | `chain_bend_r` | 18.0 | **assumed** minimum bend radius R18 |
+| | `chain_clear` | 1.0 | clearance per side around the outer envelope |
+| | `chain_x_inner` / `chain_y_end` | -15.0 / 2.0 | lane inner edge (keep-out edge) / chain start Y |
+| PCB | `pcb_cx` / `pcb_cy` | 8.0 / 1.2 | board centre X (auto) / Y in mount frame |
 | | `pcb_t` | 1.6 | stated board thickness (STEP 1.0, KiCad 1.09) |
 | | `pocket_clear` / `pocket_extra_depth` | 0.3 / 0.5 | per side / depth = board + 0.5 |
 | | `pcb_bottom_clear` | 2.5 | pin well under the board (measured pins 2.42 below PCB bottom) |
@@ -73,7 +81,49 @@ The generator checks and stops on failure: watertight parts, SO-101 clearance be
 | Other | `channel_w` / `channel_d` / `channel_x` | 3.0 / 1.5 / 26.0 | wire channels in base top |
 | | `top_slot_w` / `top_slot_h` / `top_slot_cy` | 14 / 14 / -7 | cable slot in top plate + shelf |
 
-Derived values: `z_floor_pcb = 15.2`, `z_lip_pcb = 17.3`, `z_pcb_rim_top = 18.3`, `z_comp_top = 27.88`, shelf `28.38..30.38`, TT lips at `39.18`, top plate underside `40.18`, top `44.18`.
+Derived values: `z_floor_pcb = 15.2`, `z_lip_pcb = 17.3`, `z_pcb_rim_top = 18.3`, `z_comp_top = 27.88`, chain lane `X -35.00..-15.00`, `Z 12.70..29.70`, chain envelope `X -34..-16`, `Z 13.7..28.7`, shelf `29.70..31.70`, TT lips at `40.50`, top plate underside `41.50`, top `45.50`. The shelf bottom is `max(component top + shelf_clear, chain roof + chain_clear)`, so a shorter chain lowers the whole mount automatically.
+
+## Hub cable chain (new task)
+
+### Assumed chain size and source
+
+No hub cable chain model, drawing or size is published in this repo or in `docs.tetheria.ai`. The chain is **assumed** to be a standard open drag chain, and every value is a parameter:
+
+| Item | Assumed value | Source |
+| --- | --- | --- |
+| Internal cross-section | 10 × 10 mm | LDO cable chain guide (10×10 = internal 10×10); Olimex `DRAG-CHAIN-10X10` |
+| Outer link envelope | 18 × 15 mm | Pi Hut 10×10 chain 17.5 × 15 mm; Maker Store 10×10 chain 18.1 × 15.2 mm |
+| Minimum bend radius | R18 (18 mm) | LDO guide and Olimex `DRAG-CHAIN-10X10` (R18) |
+| Smaller option | 7 × 7 internal, outer 10 × 13, R18 | salecnc 7×7 chain |
+
+### Free space in v0 (before this change)
+
+Measured along the path from the PCB front edge to the port wall:
+
+- **Largest chain cross-section that can pass continuously from the PCB to the port wall in v0: 0 mm² (0 mm width × 0 mm height).** The chain does not fit.
+- PCB front edge to port wall inner face gap: **0.3 mm**.
+- Side corridor between PCB rim outer face (±22.675) and body wall inner face (±29.6): **6.925 mm wide × 15.68 mm high**; dead-ends at the closed port wall and is cut by the 4 posts (0.325 mm to the post edge).
+- Bottom wire channels: **3.0 × 1.5 mm** each at X = ±26; dead-end and much smaller than any chain link.
+- The v0 port wall has only the XT30 hole (12 × 7) and USB-C hole (12 × 6.5), so no chain can pass.
+
+### What changed to fit the chain
+
+- **Dedicated straight chain lane on the left side**, outside the 30 × 30 mm bottom keep-out: lane X -35.00..-15.00, Z 12.70..29.70 = **20.0 × 17.0 mm** duct (chain outer 18 × 15 + 1.0 mm clearance each side).
+- **New opening in the base port wall** X -35..-15, Z 12.7..29.7: the chain runs straight through the wall face at Y = -23.0. A 2.0 mm wall band remains above the opening (Z 29.7..31.7).
+- **Chain envelope**: X -34..-16, Z 13.7..28.7, straight run **25.0 mm** from Y = 2.0 (beside the PCB) to the port wall face Y = -23.0. Clearances: outer 1.00 mm, inner (PCB rim) 1.32 mm, floor 1.00 mm, roof 1.00 mm.
+- **Bend radius**: the lane is straight, so the chain never bends inside the mount. The assumed R18 bend sits in free air in front of the port wall face (Y < -23). Nothing of the mount is in front of Y = -23. Bend keep-out outer radius = R18 + outer height 15 = **33.0 mm** from the bend centre.
+- **Body wider**: `body_x` 64 → 74.8 mm (auto), `corner_r` 12 → 5, PCB shifted right to `pcb_cx = 8.0` (auto) so its left rim ends at X = -14.675, clear of the lane.
+- **3 posts instead of 4**: right posts at (32.5, ±15.5) and back-left post at (-30, +18). The front-left post was removed; it sat in the chain lane. Base-body screws: 3× M3×12; inserts: 7 total.
+- **Height**: 44.18 → **45.50 mm** from the horn face, because the shelf bottom rises to the chain roof + 1.0 mm clearance.
+
+### What Hemil must measure on the real arm
+
+1. **Chain outer width** (links, not internal) in mm. It must be ≤ 18.0 mm (`chain_outer_w`) for the current lane.
+2. **Chain outer height** in mm. It must be ≤ 15.0 mm (`chain_outer_h`) for the 17.0 mm duct height.
+3. **Minimum bend radius** in mm. Assumed R18 (`chain_bend_r`); the bend must stay outside the port wall face (Y = -23).
+4. Also check the bend direction (up, down or sideways) and the distance from the port wall to the servo PCB connector, so the R18 bend has room in free air.
+
+If a measured value is larger, set it (`--set chain_outer_w=... --set chain_outer_h=... --set chain_bend_r=...`) and regenerate. `body_x` and the shelf height follow automatically. If the chain is wider than about 18 mm, the body gets wider than the hand; check that it still clears the arm and the hand.
 
 ## Dimensions measured from the real files
 
@@ -106,10 +156,10 @@ Measured by `measure_reference.py` (see `measurements.json`):
 
 | Qty | Item | Where |
 | --- | --- | --- |
-| 8 | McMaster 94459A140, M3 × 5.7 heat-set insert | 4 in base bottom (adapters), 4 in body post bottoms |
+| 7 | McMaster 94459A140, M3 × 5.7 heat-set insert | 4 in base bottom (adapters), 3 in body post bottoms |
 | 4 | McMaster 96817A322, M3 × 10 rounded flanged Torx T10 screw | body top plate to hand wrist inserts |
 | 4 | M3 × 6 pan head screw | hub to SO-101 horn |
-| 4 | M3 × 12 countersunk screw | base bottom to body posts |
+| 3 | M3 × 12 countersunk screw | base bottom to body posts |
 | 1 | M3 × 10 countersunk screw | base centre to hub spigot pilot |
 | — | Wire, 2× M2 × 6 screws optional | not needed: both boards use 1 mm edge lips |
 
@@ -117,8 +167,8 @@ Measured by `measure_reference.py` (see `measurements.json`):
 
 - Material: PLA or PETG. 0.4 mm nozzle, 0.2 mm layers, 3 perimeters, 25–35 % infill.
 - **Hub**: print with the hub face (Z = 0) on the bed, spigot and key pin up. No supports.
-- **Base**: print with the bottom face (Z = 6) on the bed, port wall up. Add light supports under the 1.5 mm PCB ledge and the small lips, or bridge them.
-- **Body**: print with the hand top plate (Z = 44.18) on the bed, cage up. Add supports under the shelf, TTLinker block and back-stop finger. The hand face gets the smooth bed finish.
+- **Base**: print with the bottom face (Z = 6) on the bed, port wall up. Add light supports under the 1.5 mm PCB ledge and the small lips, or bridge them. The chain opening is open at the top of the port wall, no support needed.
+- **Body**: print with the hand top plate (Z = 45.5) on the bed, cage up. Add supports under the shelf, TTLinker block and back-stop finger. The hand face gets the smooth bed finish.
 - All STL files are in millimetres.
 
 ## Assembly
@@ -127,13 +177,16 @@ Measured by `measure_reference.py` (see `measurements.json`):
 2. Slide the base onto the hub: Ø8 spigot into the centre hole, key pin into the 2.8 mm blind hole at (0, +7). From the top, put 1× M3×10 countersunk screw through the 8.2 mm centre hole into the hub pilot and tighten. Do this before the PCB is fitted.
 3. Slide the assembled hand PCB (components up) into the base tray from the open back. The board slides over the lowered back rim step, rests on the support ledge, passes under the left and front-left 1 mm lips, and stops 0.3 mm from the port wall. The XT30 shroud enters the boss hole and the USB-C shell enters the 12 × 6.5 mm hole.
 4. Bolt the body to the hand top plate from below with 4× M3×10 Torx screws. The driver passes through the Ø8 access holes in the shelf. The hand must not be changed.
-5. Lower the hand + body onto the base + PCB: body side walls go outside the base tray, the upper front wall sits on the base port wall top seam, the shelf covers the PCB, and the back-stop finger sits behind the PCB back edge. Bolt from below with 4× M3×12 countersunk screws into the body post inserts.
-6. Slide the TTLinker module into its pocket from the open back (chamfer its corner 4 mm if the key is used). It stops at the front wall and sits under the 1 mm lips below the top plate.
-7. Plug in XT30 and USB-C. To reach the hand inserts later, remove the 4 base-to-body screws and lift the base; the hand stays bolted to the body/hand.
+5. Lay the hub cable chain into the left lane of the base, from the PCB connector side (Y ≈ 2) straight through the port wall opening. The chain leaves the mount straight at Y = -23; make the bend outside the wall.
+6. Lower the hand + body onto the base + PCB + chain: body side walls go outside the base tray and the chain lane, the upper front wall sits on the base port wall top seam, the shelf covers the PCB and forms the lane roof, and the back-stop finger sits behind the PCB back edge. Check the chain clears the lane on all sides. Bolt from below with 3× M3×12 countersunk screws into the body post inserts.
+7. Slide the TTLinker module into its pocket from the open back (chamfer its corner 4 mm if the key is used). It stops at the front wall and sits under the 1 mm lips below the top plate.
+8. Plug in XT30 and USB-C. To reach the hand inserts later, remove the 3 base-to-body screws and lift the base; the hand stays bolted to the body/hand.
 
 ## Known limits
 
-- Not printed or fit-tested. Geometry is checked by the generator and by sampling the real PCB STEP against the printed parts (0 sample points inside the parts); physical fit is not verified.
+- Not printed or fit-tested. Geometry is checked by the generator and by sampling the real PCB STEP against the printed parts (0 sample points inside the parts, also after the PCB shift to `pcb_cx = 8.0`); physical fit is not verified.
+- The hub cable chain is **assumed**: standard 10 × 10 mm chain, 18 × 15 mm outer, R18 bend. No chain data is published. The real chain width, height and bend radius must be measured (see above).
+- The mount is 1.32 mm taller than v0 (45.50 mm) because of the chain lane roof; with a smaller chain (for example 13 × 10 outer) it returns to 44.18 mm.
 - The palm base STL is not watertight; the render shows it for context only.
 - Only one screw holds the base to the hub (through the centre hole). The key pin takes the torque; check the joint after the first drops.
 - License: repository content is CC BY-NC-SA 4.0. This mount is a derivative work; keep attribution and share-alike.

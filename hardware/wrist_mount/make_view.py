@@ -217,7 +217,7 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
     note((D["chain_cx"], -14, 23.0),
          "hub cable chain lane\n20 x 17 mm, assumed 10x10 chain", (14, 76))
     note((D["hub_board_x1"], 0, P.hub_cz),
-         "Feetech junction board service bay\nassumed 18x14x1.6 board, window 16x11\nplug enters straight from outside (+X)", (14, 96))
+         f"Feetech junction board service bay\nassumed 18x14x1.6 board, window {P.hub_window_w:g}x{P.hub_window_h:g}\nplug enters straight from outside (+X)", (14, 96))
     note((5, 14, 34), "TTLinker 35x21x8.3\n(lip pocket, 4 mm key)", (14, 56))
     note((26, 8, 42), "wrist_mount_body\n(2.4 walls, open back)", (14, 34))
     if palm is not None:
@@ -481,7 +481,7 @@ def panel_d(ax, base, body):
     ax.annotate("junction board 18x14x1.6 (assumed)\npocket 0.3 per side, 1 mm lip",
                 xy=(0.0, D["hub_board_x0"]), xytext=(-29.0, 47.0),
                 fontsize=8, bbox=ab, arrowprops=dict(arrowstyle="->", lw=0.9))
-    ax.annotate("window 16 x 11\nchamfer 1.0 mouth",
+    ax.annotate(f"window {P.hub_window_w:g} x {P.hub_window_h:g}\n(plug + 0.5 per side)\nchamfer {P.hub_window_chamfer:g} mouth",
                 xy=(D["hub_window_y0"] - 0.5, D["hub_x_out"] + 1.5),
                 xytext=(17.0, 55.0), fontsize=8, bbox=ab,
                 arrowprops=dict(arrowstyle="->", lw=0.9))

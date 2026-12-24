@@ -122,8 +122,8 @@ class Params:
     hub_port_face_proud: float = 0.5  # port face 0.5 mm proud of outer wall
     hub_plug_w: float = 8.5         # ASSUMED 5264-3P plug overmold width (Y)
     hub_plug_h: float = 6.0         # ASSUMED 5264-3P plug overmold height (Z)
-    hub_window_w: float = 16.0      # window width along Y (min 16)
-    hub_window_h: float = 11.0      # window height along Z (min 11)
+    hub_window_w: float = 9.5       # window width along Y (auto: plug_w + 2*clear)
+    hub_window_h: float = 7.0       # window height along Z (auto: plug_h + 2*clear) (min 11)
     hub_window_clear: float = 0.5   # min clearance per side over the plug
     hub_window_chamfer: float = 1.0 # chamfered mouth, per side over 1.0 mm
     hub_port_y_off: float = 0.0     # port centre offset from board centre, Y
@@ -1042,11 +1042,13 @@ def run_checks(p: Params, d: dict, hub, base, body, log: list) -> None:
         log.append(f"junction plug passage overlap {nm} = {vol:.3f} mm^3")
         if vol > 0.05:
             raise SystemExit(f"CHECK FAILED: junction plug blocked by {nm}")
-    need_w = max(16.0, p.hub_plug_w + 2.0 * p.hub_window_clear)
-    need_h = max(11.0, p.hub_plug_h + 2.0 * p.hub_window_clear)
-    if p.hub_window_w < need_w - 1e-6 or p.hub_window_h < need_h - 1e-6:
+    need_w = p.hub_plug_w + 2.0 * p.hub_window_clear
+    need_h = p.hub_plug_h + 2.0 * p.hub_window_clear
+    if abs(p.hub_window_w - need_w) > 0.01 or \
+       abs(p.hub_window_h - need_h) > 0.01:
         raise SystemExit(f"CHECK FAILED: junction window {p.hub_window_w} x "
-                         f"{p.hub_window_h} below {need_w} x {need_h}")
+                         f"{p.hub_window_h} is not plug + 0.5 per side "
+                         f"({need_w} x {need_h})")
     if not (0.0 <= p.hub_port_face_proud <= 0.5 + 1e-6):
         raise SystemExit("CHECK FAILED: junction port face must be flush or "
                          "<= 0.5 mm proud")
@@ -1127,7 +1129,7 @@ def run_checks(p: Params, d: dict, hub, base, body, log: list) -> None:
                f"{d['hub_pocket_y1']:.2f}, Z {d['hub_pocket_z0']:.2f}.."
                f"{d['hub_pocket_z1']:.2f} (0.3 mm per side)")
     log.append(f"junction window {p.hub_window_w:.1f} x "
-               f"{p.hub_window_h:.1f} mm (min 16 x 11, plug overmold "
+               f"{p.hub_window_h:.1f} mm (plug overmold "
                f"{p.hub_plug_w:.1f} x {p.hub_plug_h:.1f} + 0.5 per side), "
                f"Y {d['hub_window_y0']:.2f}..{d['hub_window_y1']:.2f}, Z "
                f"{d['hub_window_z0']:.2f}..{d['hub_window_z1']:.2f}, "
@@ -1219,6 +1221,11 @@ def main(argv=None):
     if "pcb_cx" not in explicit:
         p.pcb_cx = round(p.chain_x_inner + p.pcb_bbox_x / 2.0 + p.pocket_clear
                          + p.pocket_wall + 0.325, 4)
+    # window = plug overmold + clearance per side
+    if "hub_window_w" not in explicit:
+        p.hub_window_w = round(p.hub_plug_w + 2.0 * p.hub_window_clear, 4)
+    if "hub_window_h" not in explicit:
+        p.hub_window_h = round(p.hub_plug_h + 2.0 * p.hub_window_clear, 4)
     d = derived(p)
 
     log = []

@@ -382,9 +382,9 @@ def main():
         "header_height_mm": p.hub_header_h,
         "plug_overmold_w_mm": p.hub_plug_w,
         "plug_overmold_h_mm": p.hub_plug_h,
-        "window_w_mm": p.hub_window_w,
-        "window_h_mm": p.hub_window_h,
-        "window_min_required_mm": [16.0, 11.0],
+        "window_w_mm": round(p.hub_plug_w + 2.0 * p.hub_window_clear, 2),
+        "window_h_mm": round(p.hub_plug_h + 2.0 * p.hub_window_clear, 2),
+        "window_rule": "plug overmold + 0.5 mm per side (9.5 x 7.0 mm for 8.5 x 6.0 mm plug)",
         "window_clearance_per_side_mm": p.hub_window_clear,
         "window_chamfer_mm": p.hub_window_chamfer,
         "service_bay": {
@@ -413,7 +413,7 @@ def main():
             "junction board outline width x height in mm (assumed 18 x 14); pocket is board + 0.3 mm per side",
             "junction board thickness in mm (assumed 1.6); pocket depth is board + 0.5 mm",
             "position of the free 5264-3P port on the board (assumed centred) and the connector height above the board (assumed 5.5 mm)",
-            "5264-3P plug overmold width and height in mm (assumed 8.5 x 6.0); window is 16 x 11 mm minimum with 0.5 mm per side",
+            "5264-3P plug overmold width and height in mm (assumed 8.5 x 6.0); window is plug + 0.5 mm per side (9.5 x 7.0 mm now)",
         ],
     }
     rep["junction_board"] = hub

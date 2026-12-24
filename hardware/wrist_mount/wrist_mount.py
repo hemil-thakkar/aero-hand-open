@@ -108,6 +108,30 @@ class Params:
     chain_x_inner: float = -15.0    # lane inner edge; 30x30 keep-out ends at X=-15
     chain_y_end: float = 2.0        # chain start Y beside the PCB (open back)
 
+    # --- Feetech servo junction board service bay, right body wall ---
+    # ASSUMED board and port set, sized from a standard Feetech 5264-3P
+    # connector: no junction board outline, height or port position is
+    # published in the repo or by Aero Hand Open. Measure the real board and
+    # set these parameters. The free port faces +X straight out of the mount.
+    hub_board_w: float = 18.0       # ASSUMED board width along Y
+    hub_board_h: float = 14.0       # ASSUMED board height along Z
+    hub_board_t: float = 1.6        # ASSUMED board thickness along X
+    hub_board_clear: float = 0.3    # pocket clearance per side
+    hub_board_depth_extra: float = 0.5  # pocket depth = board + 0.5
+    hub_header_h: float = 5.5       # ASSUMED 5264-3P header height above board
+    hub_port_face_proud: float = 0.5  # port face 0.5 mm proud of outer wall
+    hub_plug_w: float = 8.5         # ASSUMED 5264-3P plug overmold width (Y)
+    hub_plug_h: float = 6.0         # ASSUMED 5264-3P plug overmold height (Z)
+    hub_window_w: float = 16.0      # window width along Y (min 16)
+    hub_window_h: float = 11.0      # window height along Z (min 11)
+    hub_window_clear: float = 0.5   # min clearance per side over the plug
+    hub_window_chamfer: float = 1.0 # chamfered mouth, per side over 1.0 mm
+    hub_port_y_off: float = 0.0     # port centre offset from board centre, Y
+    hub_port_z_off: float = 0.0     # port centre offset from board centre, Z
+    hub_cy: float = 0.0             # bay centre Y in the mount frame
+    hub_cz: float = 26.3            # bay centre Z (clears PCB rim top 18.3)
+    hub_bay_wall: float = 1.9       # bay block wall around the board pocket
+
     # --- hand PCB (MEASURED outline from KiCad Edge.Cuts + PCB STEP) ---
     pcb_cx: float = 8.0             # board centre X (auto: clears chain lane)
     pcb_cy: float = 1.2             # board centre Y in mount frame
@@ -265,6 +289,31 @@ def derived(p: Params) -> dict:
     usbc_x, _ = local_to_mount(p.usbc_local_x, 0.0, p)
     xt30_face_y = p.pcb_cy - (p.pcb_bbox_y / 2.0 - p.xt30_face_setback)
     usbc_face_y = p.pcb_cy - (p.pcb_bbox_y / 2.0 + p.usbc_overhang)
+    # junction board service bay in the right body wall (port faces +X)
+    hub_x_out = p.body_x / 2.0
+    hub_port_x = hub_x_out + p.hub_port_face_proud
+    hub_board_x1 = hub_port_x - p.hub_header_h
+    hub_board_x0 = hub_board_x1 - p.hub_board_t
+    hub_pocket_x1 = hub_board_x1
+    hub_pocket_x0 = hub_board_x0 - p.hub_board_depth_extra
+    hub_lip_x0 = hub_board_x0 - p.lip_t
+    hub_pocket_y0 = p.hub_cy - (p.hub_board_w / 2.0 + p.hub_board_clear)
+    hub_pocket_y1 = p.hub_cy + (p.hub_board_w / 2.0 + p.hub_board_clear)
+    hub_pocket_z0 = p.hub_cz - (p.hub_board_h / 2.0 + p.hub_board_clear)
+    hub_pocket_z1 = p.hub_cz + (p.hub_board_h / 2.0 + p.hub_board_clear)
+    hub_bay_x0 = hub_lip_x0
+    hub_bay_x1 = hub_x_out
+    hub_bay_y0 = hub_pocket_y0 - p.hub_bay_wall
+    hub_bay_y1 = hub_pocket_y1 + p.hub_bay_wall
+    hub_bay_z0 = max(z_bot, z_pcb_rim_top + 0.2)
+    hub_bay_z1 = hub_pocket_z1 + p.hub_bay_wall
+    hub_port_y = p.hub_cy + p.hub_port_y_off
+    hub_port_z = p.hub_cz + p.hub_port_z_off
+    hub_window_y0 = hub_port_y - p.hub_window_w / 2.0
+    hub_window_y1 = hub_port_y + p.hub_window_w / 2.0
+    hub_window_z0 = hub_port_z - p.hub_window_h / 2.0
+    hub_window_z1 = hub_port_z + p.hub_window_h / 2.0
+    hub_mouth_x0 = hub_x_out - p.hub_window_chamfer
     return dict(
         z_bottom=p.arm_stack_z,
         z_body_bot=z_bot,
@@ -297,6 +346,29 @@ def derived(p: Params) -> dict:
         usbc_x=usbc_x,
         usbc_z=z_floor_pcb + p.pcb_t + p.usbc_above_top,
         usbc_face_y=usbc_face_y,
+        hub_x_out=hub_x_out,
+        hub_port_x=hub_port_x,
+        hub_board_x0=hub_board_x0,
+        hub_board_x1=hub_board_x1,
+        hub_pocket_x0=hub_pocket_x0,
+        hub_pocket_x1=hub_pocket_x1,
+        hub_bay_x0=hub_bay_x0,
+        hub_bay_x1=hub_bay_x1,
+        hub_bay_y0=hub_bay_y0,
+        hub_bay_y1=hub_bay_y1,
+        hub_bay_z0=hub_bay_z0,
+        hub_bay_z1=hub_bay_z1,
+        hub_pocket_y0=hub_pocket_y0,
+        hub_pocket_y1=hub_pocket_y1,
+        hub_pocket_z0=hub_pocket_z0,
+        hub_pocket_z1=hub_pocket_z1,
+        hub_port_y=hub_port_y,
+        hub_port_z=hub_port_z,
+        hub_window_y0=hub_window_y0,
+        hub_window_y1=hub_window_y1,
+        hub_window_z0=hub_window_z0,
+        hub_window_z1=hub_window_z1,
+        hub_mouth_x0=hub_mouth_x0,
         total_height=z_top - p.arm_stack_z,
     )
 
@@ -334,6 +406,46 @@ def zprism(poly: Polygon, z0: float, z1: float) -> trimesh.Trimesh:
         raise ValueError("empty polygon")
     m = trimesh.creation.extrude_polygon(poly, height=float(z1 - z0))
     m.apply_translation([0.0, 0.0, float(z0)])
+    return m
+
+
+def box3(x0: float, x1: float, y0: float, y1: float,
+         z0: float, z1: float) -> trimesh.Trimesh:
+    """Axis-aligned box mesh from min/max coordinates."""
+    m = trimesh.creation.box(extents=[float(x1 - x0), float(y1 - y0),
+                                     float(z1 - z0)])
+    m.apply_translation([(x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0])
+    return m
+
+
+def xprism(poly_yz: Polygon, x0: float, x1: float) -> trimesh.Trimesh:
+    """Extrude a Y-Z polygon along X from x0 to x1."""
+    poly_yz = polygon_only(poly_yz)
+    if poly_yz.geom_type == "MultiPolygon":
+        return trimesh.util.concatenate([xprism(g, x0, x1) for g in poly_yz.geoms])
+    m = trimesh.creation.extrude_polygon(poly_yz, height=float(x1 - x0))
+    v = m.vertices.copy()
+    # (u, v, w) -> (x, y, z) = (w + x0, u, v): cyclic, keeps orientation
+    m.vertices = np.column_stack([v[:, 2] + float(x0), v[:, 0], v[:, 1]])
+    m.fix_normals()
+    return m
+
+
+def loft_rect(x0: float, x1: float, cy: float, cz: float,
+              w0: float, h0: float, w1: float, h1: float) -> trimesh.Trimesh:
+    """Loft between two Y-Z rectangles centred at (cy, cz) at x0 and x1."""
+    verts = []
+    for x, w, h in ((x0, w0, h0), (x1, w1, h1)):
+        verts += [[x, cy - w / 2.0, cz - h / 2.0],
+                  [x, cy + w / 2.0, cz - h / 2.0],
+                  [x, cy + w / 2.0, cz + h / 2.0],
+                  [x, cy - w / 2.0, cz + h / 2.0]]
+    faces = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7],
+             [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+             [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]
+    m = trimesh.Trimesh(vertices=np.array(verts, float),
+                        faces=np.array(faces), process=True)
+    trimesh.repair.fix_normals(m)
     return m
 
 
@@ -683,6 +795,35 @@ def make_body(p: Params, d: dict) -> trimesh.Trimesh:
 
     body = diff(body, cuts)
 
+    # --- junction board service bay in the right body wall ---
+    # A thickened wall block with a board pocket (open toward the inside),
+    # a lip ring that holds the board, and a window through to the outside.
+    bay_block = box3(d["hub_bay_x0"], d["hub_bay_x1"],
+                     d["hub_bay_y0"], d["hub_bay_y1"],
+                     d["hub_bay_z0"], d["hub_bay_z1"])
+    pocket_cut = box3(d["hub_bay_x0"] - 1.0, d["hub_pocket_x1"],
+                      d["hub_pocket_y0"], d["hub_pocket_y1"],
+                      d["hub_pocket_z0"], d["hub_pocket_z1"])
+    window_poly = box(d["hub_window_y0"], d["hub_window_z0"],
+                      d["hub_window_y1"], d["hub_window_z1"])
+    window_cut = xprism(window_poly, d["hub_pocket_x1"] - 0.5,
+                        d["hub_mouth_x0"] + 0.01)
+    chamfer_cut = loft_rect(d["hub_mouth_x0"], d["hub_bay_x1"],
+                            d["hub_port_y"], d["hub_port_z"],
+                            p.hub_window_w, p.hub_window_h,
+                            p.hub_window_w + 2.0 * p.hub_window_chamfer,
+                            p.hub_window_h + 2.0 * p.hub_window_chamfer)
+    body = union([body, bay_block])
+    body = diff(body, [pocket_cut, window_cut, chamfer_cut])
+    # lip ring holds the board against the pocket floor (1 mm lip, 1 mm thick)
+    lip_outer = box(d["hub_pocket_y0"] - 0.2, d["hub_pocket_z0"] - 0.2,
+                    d["hub_pocket_y1"] + 0.2, d["hub_pocket_z1"] + 0.2)
+    lip_inner = box(d["hub_pocket_y0"] + p.lip_w, d["hub_pocket_z0"] + p.lip_w,
+                    d["hub_pocket_y1"] - p.lip_w, d["hub_pocket_z1"] - p.lip_w)
+    lip_ring = xprism(lip_outer.difference(lip_inner),
+                      d["hub_bay_x0"], d["hub_board_x0"])
+    body = union([body, lip_ring])
+
     # TTLinker corner key (triangular block in one pocket corner)
     if p.tt_key > 0:
         key = Polygon([
@@ -874,6 +1015,131 @@ def run_checks(p: Params, d: dict, hub, base, body, log: list) -> None:
     if abs(base.bounds[0][1] - p.body_y_min) > 1e-3 or \
        abs(body.bounds[0][1] - p.body_y_min) > 1e-3:
         raise SystemExit("CHECK FAILED: mount part in front of port wall")
+
+    # ---- Feetech servo junction board service bay (right body wall) ----
+    bw, bh, bt = p.hub_board_w, p.hub_board_h, p.hub_board_t
+    board_box = box3(d["hub_board_x0"], d["hub_board_x1"],
+                     p.hub_cy - bw / 2.0, p.hub_cy + bw / 2.0,
+                     p.hub_cz - bh / 2.0, p.hub_cz + bh / 2.0)
+    for nm, m in (("base", base), ("body", body)):
+        ov = inter(board_box, m)
+        vol = float(ov.volume) if len(ov.vertices) else 0.0
+        del ov
+        log.append(f"junction board envelope overlap {nm} = {vol:.3f} mm^3")
+        if vol > 0.05:
+            raise SystemExit(f"CHECK FAILED: junction board hits {nm} "
+                             f"({vol:.3f} mm^3)")
+    # plug overmold pulls straight out (+X) through the chamfered window
+    plug_box = box3(d["hub_board_x1"], d["hub_port_x"] + 5.0,
+                    d["hub_port_y"] - p.hub_plug_w / 2.0,
+                    d["hub_port_y"] + p.hub_plug_w / 2.0,
+                    d["hub_port_z"] - p.hub_plug_h / 2.0,
+                    d["hub_port_z"] + p.hub_plug_h / 2.0)
+    for nm, m in (("base", base), ("body", body)):
+        ov = inter(plug_box, m)
+        vol = float(ov.volume) if len(ov.vertices) else 0.0
+        del ov
+        log.append(f"junction plug passage overlap {nm} = {vol:.3f} mm^3")
+        if vol > 0.05:
+            raise SystemExit(f"CHECK FAILED: junction plug blocked by {nm}")
+    need_w = max(16.0, p.hub_plug_w + 2.0 * p.hub_window_clear)
+    need_h = max(11.0, p.hub_plug_h + 2.0 * p.hub_window_clear)
+    if p.hub_window_w < need_w - 1e-6 or p.hub_window_h < need_h - 1e-6:
+        raise SystemExit(f"CHECK FAILED: junction window {p.hub_window_w} x "
+                         f"{p.hub_window_h} below {need_w} x {need_h}")
+    if not (0.0 <= p.hub_port_face_proud <= 0.5 + 1e-6):
+        raise SystemExit("CHECK FAILED: junction port face must be flush or "
+                         "<= 0.5 mm proud")
+    if not (d["hub_window_y0"] > d["hub_pocket_y0"] and
+            d["hub_window_y1"] < d["hub_pocket_y1"] and
+            d["hub_window_z0"] > d["hub_pocket_z0"] and
+            d["hub_window_z1"] < d["hub_pocket_z1"]):
+        raise SystemExit("CHECK FAILED: junction window not inside pocket")
+    # pocket clearance 0.3 per side: open just inside, solid just outside
+    xb = 0.5 * (d["hub_board_x0"] + d["hub_board_x1"])
+    for desc, pt_in, pt_out in (
+        ("-Y", (xb, d["hub_pocket_y0"] + 0.15, p.hub_cz),
+               (xb, d["hub_pocket_y0"] - 0.4, p.hub_cz)),
+        ("+Y", (xb, d["hub_pocket_y1"] - 0.15, p.hub_cz),
+               (xb, d["hub_pocket_y1"] + 0.4, p.hub_cz)),
+        ("-Z", (xb, p.hub_cy, d["hub_pocket_z0"] + 0.15),
+               (xb, p.hub_cy, d["hub_pocket_z0"] - 0.4)),
+        ("+Z", (xb, p.hub_cy, d["hub_pocket_z1"] - 0.15),
+               (xb, p.hub_cy, d["hub_pocket_z1"] + 0.4)),
+    ):
+        if solid(body, *pt_in):
+            raise SystemExit(f"CHECK FAILED: junction pocket {desc} too small")
+        if not solid(body, *pt_out):
+            raise SystemExit(f"CHECK FAILED: junction pocket {desc} wall missing")
+    # lip ring holds the board (solid behind the board edge, open at centre)
+    if not solid(body, d["hub_board_x0"] - 0.5,
+                 p.hub_cy - bw / 2.0 + 0.5, p.hub_cz):
+        raise SystemExit("CHECK FAILED: junction lip 1 missing")
+    if not solid(body, d["hub_board_x0"] - 0.5,
+                 p.hub_cy + bw / 2.0 - 0.5, p.hub_cz):
+        raise SystemExit("CHECK FAILED: junction lip 2 missing")
+    if solid(body, d["hub_board_x0"] - 0.5, p.hub_cy, p.hub_cz):
+        raise SystemExit("CHECK FAILED: junction board entry blocked")
+    # window open at centre, material around it, chamfer mouth wider
+    xw = 0.5 * (d["hub_pocket_x1"] + d["hub_mouth_x0"])
+    if solid(body, xw, d["hub_port_y"], d["hub_port_z"]):
+        raise SystemExit("CHECK FAILED: junction window blocked")
+    for desc, pt in (
+        ("-Y", (xw, d["hub_window_y0"] - 1.0, d["hub_port_z"])),
+        ("+Y", (xw, d["hub_window_y1"] + 1.0, d["hub_port_z"])),
+        ("-Z", (xw, d["hub_port_y"], d["hub_window_z0"] - 1.0)),
+        ("+Z", (xw, d["hub_port_y"], d["hub_window_z1"] + 1.0)),
+    ):
+        if not solid(body, *pt):
+            raise SystemExit(f"CHECK FAILED: junction window wall {desc} missing")
+    c = p.hub_window_chamfer
+    y_ch = d["hub_window_y0"] - 0.5 * c
+    if solid(body, d["hub_bay_x1"] - 0.1, y_ch, d["hub_port_z"]):
+        raise SystemExit("CHECK FAILED: junction window mouth not chamfered")
+    if not solid(body, d["hub_mouth_x0"] - 0.5, y_ch, d["hub_port_z"]):
+        raise SystemExit("CHECK FAILED: junction window straight wall missing")
+    # bay does not cut the chain lane, keep-out, bosses, TTLinker or ports
+    if d["hub_bay_x0"] <= d["chain_lane_x1"]:
+        raise SystemExit("CHECK FAILED: junction bay cuts the chain lane")
+    if d["hub_bay_x0"] <= p.keepout_square / 2.0:
+        raise SystemExit("CHECK FAILED: junction bay touches 30x30 keep-out")
+    if d["hub_bay_z0"] <= p.arm_stack_z + p.insert_depth + 0.5:
+        raise SystemExit("CHECK FAILED: junction bay touches bottom insert "
+                         "bosses")
+    tt_outer = p.tt_x / 2.0 + p.pocket_clear + p.pocket_wall
+    if d["hub_bay_x0"] <= tt_outer:
+        raise SystemExit("CHECK FAILED: junction bay touches TTLinker pocket")
+    if d["hub_bay_y0"] <= d["port_inner_y"]:
+        raise SystemExit("CHECK FAILED: junction bay touches port wall")
+    if d["hub_bay_z0"] < d["z_pcb_rim_top"] + 0.2 - 1e-6:
+        raise SystemExit("CHECK FAILED: junction bay overlaps base PCB rim")
+    for x, y in post_holes(p):
+        if d["hub_bay_x0"] <= x + p.post_d / 2.0 and \
+           x - p.post_d / 2.0 <= d["hub_bay_x1"]:
+            gap = min(abs(y - d["hub_bay_y0"]),
+                      abs(y - d["hub_bay_y1"])) - p.post_d / 2.0
+            if gap < 0.2:
+                raise SystemExit(f"CHECK FAILED: junction bay too close to post "
+                                 f"at ({x}, {y}): {gap:.2f} mm")
+    log.append(f"junction board service bay: board {bw:.1f} x {bh:.1f} x "
+               f"{bt:.1f} mm (assumed), pocket X {d['hub_pocket_x0']:.2f}.."
+               f"{d['hub_pocket_x1']:.2f}, Y {d['hub_pocket_y0']:.2f}.."
+               f"{d['hub_pocket_y1']:.2f}, Z {d['hub_pocket_z0']:.2f}.."
+               f"{d['hub_pocket_z1']:.2f} (0.3 mm per side)")
+    log.append(f"junction window {p.hub_window_w:.1f} x "
+               f"{p.hub_window_h:.1f} mm (min 16 x 11, plug overmold "
+               f"{p.hub_plug_w:.1f} x {p.hub_plug_h:.1f} + 0.5 per side), "
+               f"Y {d['hub_window_y0']:.2f}..{d['hub_window_y1']:.2f}, Z "
+               f"{d['hub_window_z0']:.2f}..{d['hub_window_z1']:.2f}, "
+               f"chamfer {p.hub_window_chamfer:.1f} mm mouth; port face X="
+               f"{d['hub_port_x']:.2f} ({p.hub_port_face_proud:.1f} mm proud "
+               f"of wall X={d['hub_x_out']:.2f})")
+    log.append(f"junction bay clear of chain lane (bay X min "
+               f"{d['hub_bay_x0']:.2f} > lane X max {d['chain_lane_x1']:.2f}), "
+               f"30x30 keep-out (X min > {p.keepout_square / 2.0:.1f}), "
+               f"insert bosses, TTLinker pocket (X min > {tt_outer:.2f}), "
+               f"XT30/USB-C openings and PCB rim (Z min "
+               f"{d['hub_bay_z0']:.2f} > rim top {d['z_pcb_rim_top']:.2f})")
 
     # 4. wire channels clear of the four bottom insert bosses
     from shapely.geometry import Point

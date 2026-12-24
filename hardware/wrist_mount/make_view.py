@@ -2,10 +2,13 @@
 """Render the wrist-mount illustration: wrist_mount_section.png.
 
 Panel A: shaded 3D assembly between the SO-101 wrist parts and the hand,
-         with the hub cable chain volume in the left lane.
+         with the hub cable chain volume in the left lane and the junction
+         board service bay in the right body wall.
 Panel B: Y-Z section at X = xt30_x (through the XT30 port and hub centre).
 Panel C: Y-Z section at X = chain_cx (through the cable chain lane and its
          port wall opening, with the R18 bend outside the port wall).
+Panel D: X-Y section at Z = hub_port_z (through the junction board bay, its
+         window and the plug path straight in from outside).
 
 Uses the generated STL files plus, when present, the measured reference
 meshes in /tmp: pcb.glb (hand PCB assembly), so101_ref STLs, hand palm STL.
@@ -148,6 +151,21 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
                    (0.95, 0.75, 0.15), 0.95))
     layers.append((clip_faces(chain_bend_mesh(), max_faces=2500, seed=10),
                    (0.95, 0.75, 0.15), 0.95))
+    # Feetech junction board (assumed 18 x 14 x 1.6) in the right wall bay
+    hub_board = wm.box3(D["hub_board_x0"], D["hub_board_x1"],
+                        P.hub_cy - P.hub_board_w / 2.0,
+                        P.hub_cy + P.hub_board_w / 2.0,
+                        P.hub_cz - P.hub_board_h / 2.0,
+                        P.hub_cz + P.hub_board_h / 2.0)
+    layers.append((clip_faces(hub_board, max_faces=800, seed=11),
+                   (0.20, 0.60, 0.35), 1.0))
+    plug = wm.box3(D["hub_port_x"], D["hub_port_x"] + 8.0,
+                   D["hub_port_y"] - P.hub_plug_w / 2.0,
+                   D["hub_port_y"] + P.hub_plug_w / 2.0,
+                   D["hub_port_z"] - P.hub_plug_h / 2.0,
+                   D["hub_port_z"] + P.hub_plug_h / 2.0)
+    layers.append((clip_faces(plug, max_faces=600, seed=12),
+                   (0.20, 0.35, 0.65), 0.9))
     for g in pcbs:
         layers.append((clip_faces(g, max_faces=2500, seed=5),
                        (0.15, 0.45, 0.22), 1.0))
@@ -198,6 +216,8 @@ def panel_a(ax, hub, base, body, pcbs, palm, so101):
     note((-12, 5, 16.0), "hand PCB (STEP) + XIAO", (14, 96))
     note((D["chain_cx"], -14, 23.0),
          "hub cable chain lane\n20 x 17 mm, assumed 10x10 chain", (14, 76))
+    note((D["hub_board_x1"], 0, P.hub_cz),
+         "Feetech junction board service bay\nassumed 18x14x1.6 board, window 16x11\nplug enters straight from outside (+X)", (14, 96))
     note((5, 14, 34), "TTLinker 35x21x8.3\n(lip pocket, 4 mm key)", (14, 56))
     note((26, 8, 42), "wrist_mount_body\n(2.4 walls, open back)", (14, 34))
     if palm is not None:
@@ -415,6 +435,80 @@ def panel_c(ax, base, body):
                  fontsize=10, loc="left")
 
 
+def section_paths_z(mesh, z0):
+    """Section at Z = z0, returned as (Y, X) points for the bay plan view."""
+    sec = mesh.section(plane_origin=[0.0, 0.0, z0], plane_normal=[0.0, 0.0, 1.0])
+    if sec is None:
+        return []
+    out = []
+    for ent in sec.entities:
+        pts = sec.vertices[ent.points][:, [1, 0]]
+        if len(pts) > 2:
+            out.append(pts)
+    return out
+
+
+def panel_d(ax, base, body):
+    z0 = D["hub_port_z"]
+    fill_paths(ax, section_paths_z(base, z0), "#4c78a8", "#1f3f5f", alpha=0.95)
+    fill_paths(ax, section_paths_z(body, z0), "#8fa8bf", "#1f3f5f", alpha=0.55,
+               hatch="///")
+    # chain envelope on the left (through lane at this Z)
+    ax.add_patch(Rectangle((-23.0, D["chain_x0"]),
+                           P.chain_y_end - (-23.0), P.chain_outer_w,
+                           fc="#f2bf26", ec="#8a6400", lw=1.0, alpha=0.85,
+                           zorder=4))
+    ax.text(-10.5, 0.5 * (D["chain_x0"] + D["chain_x1"]),
+            "chain lane\n(X -35..-15)", ha="center", va="center",
+            fontsize=7.5, color="#5a4200", zorder=5)
+    # junction board, header, plug overmold and insertion arrow
+    ax.add_patch(Rectangle((P.hub_cy - P.hub_board_w / 2.0, D["hub_board_x0"]),
+                           P.hub_board_w, P.hub_board_t,
+                           fc="#2e7d32", ec="#143d17", lw=1.2, zorder=7))
+    hw = 7.5  # assumed 5264-3P header width along Y
+    ax.add_patch(Rectangle((D["hub_port_y"] - hw / 2.0, D["hub_board_x1"]),
+                           hw, P.hub_header_h, fc="#9e7a35", ec="#4d3a12",
+                           lw=1.0, zorder=8))
+    ax.add_patch(Rectangle((D["hub_port_y"] - P.hub_plug_w / 2.0,
+                            D["hub_port_x"]),
+                           P.hub_plug_w, 10.0, fill=False, ls="--",
+                           ec="#204a87", lw=1.2, zorder=9))
+    ax.annotate("", xy=(D["hub_port_x"] + 8.5, D["hub_port_z"]),
+                xytext=(D["hub_port_x"] + 1.0, D["hub_port_z"]),
+                arrowprops=dict(arrowstyle="->", lw=1.6, color="#204a87"),
+                zorder=10)
+    ab = dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85)
+    ax.annotate("junction board 18x14x1.6 (assumed)\npocket 0.3 per side, 1 mm lip",
+                xy=(0.0, D["hub_board_x0"]), xytext=(-29.0, 47.0),
+                fontsize=8, bbox=ab, arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("window 16 x 11\nchamfer 1.0 mouth",
+                xy=(D["hub_window_y0"] - 0.5, D["hub_x_out"] + 1.5),
+                xytext=(17.0, 55.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("port face X=37.9\n(0.5 proud of wall)",
+                xy=(D["hub_port_x"], D["hub_port_z"] + 3.0),
+                xytext=(17.0, 47.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.annotate("plug overmold\nstraight in from outside",
+                xy=(D["hub_port_x"] + 5.0, D["hub_port_z"] + P.hub_plug_h / 2.0),
+                xytext=(17.0, 39.0), fontsize=8, bbox=ab,
+                arrowprops=dict(arrowstyle="->", lw=0.9))
+    ax.axvline(P.body_y_max, color="#666", lw=0.6, ls=":", zorder=1)
+    ax.text(P.body_y_max - 0.5, 13.0, "open back Y=25.2", fontsize=7,
+            ha="right", color="#444")
+
+    ax.set_xlim(-40, 32)
+    ax.set_ylim(12, 60)
+    ax.set_aspect("equal")
+    ax.set_xlabel("Y (mm):  -Y = port wall,  +Y = open back", fontsize=8)
+    ax.set_ylabel("X (mm):  +X = right outer wall / bay", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.grid(True, lw=0.3, alpha=0.35)
+    ax.set_title(f"D. Plan section at Z = {z0:.2f} mm (junction board bay, "
+                 f"window and plug path in the right wall)", fontsize=10,
+                 loc="left")
+
+
 def main():
     hub = load_stl("so101_horn_hub.stl")
     base = load_stl("wrist_mount_base.stl")
@@ -423,16 +517,19 @@ def main():
     palm = load_palm()
     so101 = load_so101()
 
-    fig = plt.figure(figsize=(19, 14), dpi=150)
-    ax1 = fig.add_axes([0.01, 0.12, 0.47, 0.74])
-    ax2 = fig.add_axes([0.49, 0.50, 0.50, 0.42])
-    ax3 = fig.add_axes([0.49, 0.05, 0.50, 0.40])
+    fig = plt.figure(figsize=(19, 18), dpi=150)
+    ax1 = fig.add_axes([0.01, 0.32, 0.47, 0.64])
+    ax2 = fig.add_axes([0.49, 0.70, 0.50, 0.26])
+    ax3 = fig.add_axes([0.49, 0.37, 0.50, 0.26])
+    ax4 = fig.add_axes([0.49, 0.03, 0.50, 0.29])
     panel_a(ax1, hub, base, body, pcbs, palm, so101)
     panel_b(ax2, hub, base, body, pcbs, palm, so101)
     panel_c(ax3, base, body)
-    fig.suptitle("Aero Hand Open - SO-101 wrist mount v0 + hub cable chain lane  |  "
-                 "all dimensions mm  |  chain: assumed 10x10 chain, R18, "
-                 "18x15 outer envelope", fontsize=11, x=0.01, ha="left")
+    panel_d(ax4, base, body)
+    fig.suptitle("Aero Hand Open - SO-101 wrist mount v0 + hub cable chain lane + "
+                 "Feetech junction board service bay  |  all dimensions mm  |  "
+                 "chain and junction board: assumed sizes (parameters)",
+                 fontsize=11, x=0.01, ha="left")
     out = os.path.join(HERE, "wrist_mount_section.png")
     fig.savefig(out, facecolor="white")
     print("wrote", out)

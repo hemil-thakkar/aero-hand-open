@@ -363,6 +363,62 @@ def main():
     rep["cable_chain"] = chain
     print(json.dumps(chain, indent=2))
 
+    # ------------------------------------------- Feetech junction board bay
+    print("\n== Feetech servo junction board service bay (assumed) ==")
+    hub = {
+        "status": "assumed",
+        "assumption": "Small Feetech 5264-3P servo junction board. No junction board outline, height or port position is published in the repo or by Aero Hand Open, so the board is assumed 18 x 14 x 1.6 mm with one 5264-3P port centred and the port face 5.5 mm above the board. All values are Params and can be changed with --set.",
+        "source": [
+            "Repo check: no Feetech junction board or 5264-3P board CAD file in hardware/ or docs. hardware/Assembly/BOM.csv line 57 only names 'the Feetech junction boards that come with each servo' as an optional daisy-chain part; the board outline, thickness and port position are not given.",
+            "Published Aero Hand Open files (hand STEP, hand PCB KiCad + STEP, SO-101 STL) contain no junction board.",
+            "Sized from a standard Feetech/Molex 5264-3P connector (2.5 mm pitch, 3-pin): assumed plug overmold 8.5 x 6.0 mm, header height 5.5 mm.",
+        ],
+        "board_w_mm": p.hub_board_w,
+        "board_h_mm": p.hub_board_h,
+        "board_t_mm": p.hub_board_t,
+        "board_clearance_per_side_mm": p.hub_board_clear,
+        "board_pocket_depth_mm": round(p.hub_board_t + p.hub_board_depth_extra, 2),
+        "port_face_proud_mm": p.hub_port_face_proud,
+        "header_height_mm": p.hub_header_h,
+        "plug_overmold_w_mm": p.hub_plug_w,
+        "plug_overmold_h_mm": p.hub_plug_h,
+        "window_w_mm": p.hub_window_w,
+        "window_h_mm": p.hub_window_h,
+        "window_min_required_mm": [16.0, 11.0],
+        "window_clearance_per_side_mm": p.hub_window_clear,
+        "window_chamfer_mm": p.hub_window_chamfer,
+        "service_bay": {
+            "wall": "right body wall, port faces +X straight out",
+            "board_x_mm": [round(d["hub_board_x0"], 2), round(d["hub_board_x1"], 2)],
+            "board_y_mm": [round(p.hub_cy - p.hub_board_w / 2.0, 2),
+                           round(p.hub_cy + p.hub_board_w / 2.0, 2)],
+            "board_z_mm": [round(p.hub_cz - p.hub_board_h / 2.0, 2),
+                           round(p.hub_cz + p.hub_board_h / 2.0, 2)],
+            "pocket_x_mm": [round(d["hub_pocket_x0"], 2), round(d["hub_pocket_x1"], 2)],
+            "pocket_y_mm": [round(d["hub_pocket_y0"], 2), round(d["hub_pocket_y1"], 2)],
+            "pocket_z_mm": [round(d["hub_pocket_z0"], 2), round(d["hub_pocket_z1"], 2)],
+            "window_y_mm": [round(d["hub_window_y0"], 2), round(d["hub_window_y1"], 2)],
+            "window_z_mm": [round(d["hub_window_z0"], 2), round(d["hub_window_z1"], 2)],
+            "outer_wall_x_mm": round(d["hub_x_out"], 2),
+            "port_face_x_mm": round(d["hub_port_x"], 2),
+            "retention": "1 mm lip ring on the pocket opening, 1 mm thick; 0.3 mm per side and 0.5 mm depth clearance",
+            "clear_of_chain_lane": bool(d["hub_bay_x0"] > d["chain_lane_x1"]),
+            "clear_of_30x30_keepout": bool(d["hub_bay_x0"] > p.keepout_square / 2.0),
+            "clear_of_insert_bosses": bool(d["hub_bay_z0"] > p.arm_stack_z + p.insert_depth),
+            "clear_of_ttlinker_pocket": bool(d["hub_bay_x0"] > p.tt_x / 2.0 + p.pocket_clear + p.pocket_wall),
+            "clear_of_xt30_usbc": bool(d["hub_bay_y0"] > d["port_inner_y"]),
+            "clear_of_pcb_rim": bool(d["hub_bay_z0"] >= d["z_pcb_rim_top"]),
+        },
+        "to_measure_on_real_arm": [
+            "junction board outline width x height in mm (assumed 18 x 14); pocket is board + 0.3 mm per side",
+            "junction board thickness in mm (assumed 1.6); pocket depth is board + 0.5 mm",
+            "position of the free 5264-3P port on the board (assumed centred) and the connector height above the board (assumed 5.5 mm)",
+            "5264-3P plug overmold width and height in mm (assumed 8.5 x 6.0); window is 16 x 11 mm minimum with 0.5 mm per side",
+        ],
+    }
+    rep["junction_board"] = hub
+    print(json.dumps(hub, indent=2))
+
     if args.out:
         with open(args.out, "w") as f:
             json.dump(rep, f, indent=2)
